@@ -6,6 +6,8 @@
 - [x] Phase 3 — API
 - [x] Phase 4 — Web
 - [x] Phase 5 — Docs
-- [ ] Phase 6 — Final checks
+- [x] Phase 6 — Final checks (lint, typecheck, 30 tests, build all green; CASE-1001/1004/1005/1006 exercised end to end)
 
-Next step: Phase 6 (final checks).
+Current state: all phases complete.
+
+Next steps (not started): dark-mode toggle, Anthropic provider, ESLint config, SSE instead of polling, worker process.
