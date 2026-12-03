@@ -16,8 +16,9 @@
     "infra:down": "docker compose -f infra/compose.yaml down",
     "db:generate": "pnpm --filter @reviewer/db generate",
     "db:migrate": "pnpm --filter @reviewer/db migrate",
-    "db:seed": "pnpm --filter @reviewer/db seed",
-    "eval": "pnpm --filter @reviewer/agents eval"
+    "db:seed": "turbo run build --filter=@reviewer/db && pnpm --filter @reviewer/db seed",
+    "eval": "pnpm --filter @reviewer/agents eval",
+    "db:migrate:deploy": "pnpm --filter @reviewer/db migrate:deploy"
   },
   "devDependencies": {
     "prettier": "^3.6.2",

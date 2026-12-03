@@ -18,7 +18,7 @@ jobs:
         with: { node-version-file: .node-version, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: cp .env.example .env
-      - run: pnpm --filter @reviewer/db exec prisma migrate deploy
+      - run: pnpm db:migrate:deploy
       - run: pnpm db:seed
       - run: pnpm lint
       - run: pnpm typecheck
