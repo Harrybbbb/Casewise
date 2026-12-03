@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { createLlmProvider, type GuardedLlmProvider, POLICY_VERSION, runReview, sha256 } from "@reviewer/agents";
-import type { AutonomyMode } from "@reviewer/contracts";
+import { type AutonomyMode, OPEN_REVIEW_STATUSES } from "@reviewer/contracts";
 import type { Prisma } from "@reviewer/db";
 import { AppError, notFound } from "../../common/app-error";
 import { APP_ENV, type AppEnv } from "../../config/config.module";
@@ -48,6 +48,12 @@ export class ReviewRunnerService {
   async start(caseId: string, mode: AutonomyMode): Promise<{ reviewId: string }> {
     const c = await this.prisma.case.findUnique({ where: { id: caseId } });
     if (!c) throw notFound("Case");
+    // One open review per case: the index enforces it; this check gives a clear answer first.
+    const open = await this.prisma.review.findFirst({
+      where: { caseId, status: { in: OPEN_REVIEW_STATUSES } },
+      select: { id: true, status: true },
+    });
+    if (open) throw openReviewError(open.id, open.status);
     const snapshot = c.data as unknown;
     const caseSnapshotHash = sha256(snapshot);
 
@@ -74,7 +80,14 @@ export class ReviewRunnerService {
         return review.id;
       });
     } catch (err) {
-      if (isUniqueViolation(err)) throw new AppError(409, "REVIEW_ALREADY_ACTIVE", "A review is already running for this case.");
+      if (isUniqueViolation(err)) {
+        // lost a race with another start request
+        const winner = await this.prisma.review.findFirst({
+          where: { caseId, status: { in: OPEN_REVIEW_STATUSES } },
+          select: { id: true, status: true },
+        });
+        throw openReviewError(winner?.id ?? null, winner?.status ?? "RUNNING");
+      }
       throw err;
     }
 
@@ -119,7 +132,13 @@ export class ReviewRunnerService {
   }
 }
 
+function openReviewError(reviewId: string | null, status: string): AppError {
+  return status === "AWAITING_HUMAN"
+    ? new AppError(409, "REVIEW_AWAITING_DECISION", "This case already has a review waiting for a decision. Record that decision first.", { reviewId })
+    : new AppError(409, "REVIEW_ALREADY_ACTIVE", "A review is already running for this case.", { reviewId });
+}
+
 function isUniqueViolation(err: unknown): boolean {
   const e = err as { code?: string; message?: string; meta?: unknown };
-  return e?.code === "P2002" || /one_active_review|unique constraint/i.test(e?.message ?? "") || JSON.stringify(e?.meta ?? "").includes("23505");
+  return e?.code === "P2002" || /one_open_review|unique constraint/i.test(e?.message ?? "") || JSON.stringify(e?.meta ?? "").includes("23505");
 }

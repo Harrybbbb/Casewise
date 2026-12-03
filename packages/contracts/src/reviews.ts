@@ -14,10 +14,14 @@ export const ReviewStatus = z.enum([
   "AUTO_DECIDED",
   "CLOSED",
   "FAILED",
+  "SUPERSEDED",
 ]);
 export type ReviewStatus = z.infer<typeof ReviewStatus>;
 
-export const TERMINAL_RUN_STATUSES: ReviewStatus[] = ["AWAITING_HUMAN", "AUTO_DECIDED", "CLOSED", "FAILED"];
+export const TERMINAL_RUN_STATUSES: ReviewStatus[] = ["AWAITING_HUMAN", "AUTO_DECIDED", "CLOSED", "FAILED", "SUPERSEDED"];
+
+/** A case may have at most one review in these statuses (enforced by the one_open_review index). */
+export const OPEN_REVIEW_STATUSES: ReviewStatus[] = ["QUEUED", "RUNNING", "RECOMMENDED", "AWAITING_HUMAN"];
 
 export const StartReviewBody = z.object({ autonomyMode: AutonomyMode });
 export type StartReviewBody = z.infer<typeof StartReviewBody>;

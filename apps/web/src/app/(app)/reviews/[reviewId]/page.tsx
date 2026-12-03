@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { Fragment, use, useMemo, useState } from "react";
 import { MonoId } from "@/components/data-display/MonoId";
 import { JsonViewer } from "@/components/data-display/JsonViewer";
@@ -114,6 +115,15 @@ export default function ReviewPage({ params }: { params: Promise<{ reviewId: str
             </>
           )}
           {r.decision && <DecisionOutcome decision={r.decision} />}
+          {r.status === "SUPERSEDED" && (
+            <InlineAlert tone="neutral">
+              This review was replaced by a newer review of the same case, so it can no longer be decided.{" "}
+              {(() => {
+                const by = r.events.find((e) => e.type === "review.superseded")?.payload.by as string | undefined;
+                return by ? <Link href={`/reviews/${by}`} className="text-info underline-offset-2 hover:underline">Open the current review</Link> : null;
+              })()}
+            </InlineAlert>
+          )}
           {r.status === "FAILED" && <InlineAlert tone="reject">The review failed: {r.failureReason}. Start a new review from the case page.</InlineAlert>}
         </aside>
       </div>

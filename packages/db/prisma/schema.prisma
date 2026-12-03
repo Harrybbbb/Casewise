@@ -26,6 +26,7 @@ enum ReviewStatus {
   AUTO_DECIDED
   CLOSED
   FAILED
+  SUPERSEDED
 }
 
 enum StepStatus {

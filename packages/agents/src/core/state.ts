@@ -12,6 +12,7 @@ export class IllegalTransitionError extends Error {
  *
  * QUEUED ─▶ RUNNING ─▶ RECOMMENDED ─▶ AUTO_DECIDED ─▶ CLOSED
  *              │            └──────▶ AWAITING_HUMAN ─▶ CLOSED
+ *              │                              └──▶ SUPERSEDED (data repair only)
  *              └──▶ FAILED
  * Events that do not change status return the current status.
  */
@@ -42,6 +43,8 @@ export function transition(from: ReviewStatus, eventType: ReviewEvent["type"]): 
       return from === "AWAITING_HUMAN" ? "AWAITING_HUMAN" : illegal();
     case "review.closed":
       return from === "AUTO_DECIDED" || from === "AWAITING_HUMAN" ? "CLOSED" : illegal();
+    case "review.superseded":
+      return from === "RECOMMENDED" || from === "AWAITING_HUMAN" ? "SUPERSEDED" : illegal();
     case "review.failed":
       return from === "QUEUED" || from === "RUNNING" || from === "RECOMMENDED" ? "FAILED" : illegal();
     default:
@@ -49,4 +52,4 @@ export function transition(from: ReviewStatus, eventType: ReviewEvent["type"]): 
   }
 }
 
-export const TERMINAL_STATUSES: ReviewStatus[] = ["CLOSED", "FAILED"];
+export const TERMINAL_STATUSES: ReviewStatus[] = ["CLOSED", "FAILED", "SUPERSEDED"];

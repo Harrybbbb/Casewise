@@ -1,19 +1,19 @@
 import "reflect-metadata";
-import path from "node:path";
-import { config } from "dotenv";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { testDatabaseUrl } from "./test-db";
 
-config({ path: path.resolve(__dirname, "../../../.env") });
+// isolated database (created, migrated and emptied by global-setup); fake model, no latency
+process.env.DATABASE_URL = testDatabaseUrl();
+process.env.USE_FAKE_LLM = "true";
 process.env.MOCK_LATENCY = "false";
 
 import { AppModule } from "../src/app.module";
 import { configureApp } from "../src/bootstrap";
 import { ReviewRunnerService } from "../src/modules/reviews/review-runner.service";
 
-/** Requires the database from `pnpm infra:up && pnpm db:migrate && pnpm db:seed`. */
 describe("reviews API (integration)", () => {
   let app: INestApplication;
   let http: ReturnType<typeof request>;
@@ -30,10 +30,8 @@ describe("reviews API (integration)", () => {
     await app.close();
   });
 
-  const caseId = async (ref: string) => {
-    const res = await http.get("/v1/cases").query({ q: ref }).expect(200);
-    return res.body[0].id as string;
-  };
+  const loadSample = async (ref: string) => (await http.post(`/v1/cases/samples/${ref}`).expect(201)).body.id as string;
+  const start = (caseId: string) => http.post(`/v1/cases/${caseId}/reviews`).send({ autonomyMode: "HUMAN_APPROVAL_REQUIRED" });
   const waitFor = async (reviewId: string) => {
     for (let i = 0; i < 100; i++) {
       const res = await http.get(`/v1/reviews/${reviewId}`).expect(200);
@@ -42,21 +40,20 @@ describe("reviews API (integration)", () => {
     }
     throw new Error("review did not finish");
   };
+  const decide = (reviewId: string, rationale = "Checked the evidence in the trace.") =>
+    http.post(`/v1/reviews/${reviewId}/decision`).send({ action: "REFER_FURTHER", rationale });
 
   it("start → poll → human decision → 409 on a second decision", async () => {
-    const id = await caseId("CASE-1003");
-    const start = await http.post(`/v1/cases/${id}/reviews`).send({ autonomyMode: "HUMAN_APPROVAL_REQUIRED" }).expect(202);
-    const review = await waitFor(start.body.reviewId);
+    const id = await loadSample("CASE-1003");
+    const started = await start(id).expect(202);
+    const review = await waitFor(started.body.reviewId);
 
     expect(review.status).toBe("AWAITING_HUMAN");
     expect(review.recommendation.verdict).toBe("REFER");
     expect(review.events[0].type).toBe("review.created");
     expect(review.events.map((e: { seq: number }) => e.seq)).toEqual(review.events.map((_: unknown, i: number) => i + 1));
 
-    const decision = await http
-      .post(`/v1/reviews/${review.id}/decision`)
-      .send({ action: "REFER_FURTHER", rationale: "DOB mismatch needs the original passport." })
-      .expect(201);
+    const decision = await decide(review.id, "DOB mismatch needs the original passport.").expect(201);
     expect(decision.body).toMatchObject({ actorType: "HUMAN", agreesWithRecommendation: true });
 
     const again = await http
@@ -70,13 +67,29 @@ describe("reviews API (integration)", () => {
     expect(closed.body.events.at(-1).type).toBe("review.closed");
   });
 
-  it("refuses a second active review for the same case", async () => {
-    const id = await caseId("CASE-1002");
-    const first = await http.post(`/v1/cases/${id}/reviews`).send({ autonomyMode: "HUMAN_APPROVAL_REQUIRED" }).expect(202);
-    const second = await http.post(`/v1/cases/${id}/reviews`).send({ autonomyMode: "HUMAN_APPROVAL_REQUIRED" });
-    expect(second.status).toBe(409);
-    expect(second.body.error.code).toBe("REVIEW_ALREADY_ACTIVE");
+  it("refuses a new review while one waits for a decision, and allows it after the decision", async () => {
+    const id = await loadSample("CASE-1002");
+    const first = await start(id).expect(202);
     await waitFor(first.body.reviewId);
+
+    const blocked = await start(id).expect(409);
+    expect(blocked.body.error).toMatchObject({ code: "REVIEW_AWAITING_DECISION", details: { reviewId: first.body.reviewId } });
+
+    const queue = await http.get("/v1/queue").expect(200);
+    expect(queue.body.filter((q: { caseId: string }) => q.caseId === id)).toHaveLength(1);
+
+    await decide(first.body.reviewId).expect(201);
+    const next = await start(id).expect(202);
+    await waitFor(next.body.reviewId);
+  });
+
+  it("lets only one of two simultaneous starts win", async () => {
+    const id = await loadSample("CASE-1004");
+    const [a, b] = await Promise.all([start(id), start(id)]);
+    expect([a.status, b.status].sort()).toEqual([202, 409]);
+    const loser = a.status === 409 ? a : b;
+    expect(loser.body.error.code).toMatch(/REVIEW_ALREADY_ACTIVE|REVIEW_AWAITING_DECISION/);
+    await waitFor((a.status === 202 ? a : b).body.reviewId);
   });
 
   it("returns validation issues mapped to paths", async () => {

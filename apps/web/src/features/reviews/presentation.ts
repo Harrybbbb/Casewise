@@ -4,6 +4,7 @@ import {
   CircleAlert,
   CircleCheck,
   CircleX,
+  CopyMinus,
   FileCheck2,
   Gavel,
   IdCard,
@@ -53,6 +54,7 @@ export const REVIEW_STATUS: Record<ReviewStatus, Presentation> = {
   AUTO_DECIDED: { label: "Decided by policy", icon: ShieldCheck, tone: "neutral" },
   CLOSED: { label: "Closed", icon: Check, tone: "neutral" },
   FAILED: { label: "Failed", icon: TriangleAlert, tone: "reject" },
+  SUPERSEDED: { label: "Superseded", icon: CopyMinus, tone: "neutral" },
 };
 
 export const SEVERITY: Record<Severity, Presentation> = {

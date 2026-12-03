@@ -44,6 +44,7 @@ export default function CasePage({ params }: { params: Promise<{ caseId: string 
   if (!c.data) return <Skeleton className="h-96 w-full" />;
   const d = c.data;
   const active = d.latest && ACTIVE.includes(d.latest.status);
+  const awaiting = d.latest?.status === "AWAITING_HUMAN";
   const counts = d.latest?.findingCounts ?? {};
 
   const startButton = (
@@ -75,6 +76,13 @@ export default function CasePage({ params }: { params: Promise<{ caseId: string 
           </>
         }
         actions={
+          awaiting ? (
+            <Button asChild className="h-9">
+              <Link href={`/reviews/${d.latest!.id}`}>
+                Decide open review <ArrowRight aria-hidden />
+              </Link>
+            </Button>
+          ) : (
           <>
             <Select value={mode ?? undefined} onValueChange={(v) => setMode(v as AutonomyMode)}>
               <SelectTrigger aria-label="Autonomy mode" className="h-9 w-60"><SelectValue placeholder="Mode" /></SelectTrigger>
@@ -91,8 +99,14 @@ export default function CasePage({ params }: { params: Promise<{ caseId: string 
               startButton
             )}
           </>
+          )
         }
       />
+      {awaiting && (
+        <InlineAlert tone="refer" className="mb-4">
+          This case has a review waiting for a decision. A new review can start once that decision is recorded.
+        </InlineAlert>
+      )}
       {start.error && (
         <InlineAlert tone="reject" className="mb-4">{start.error instanceof ApiClientError ? start.error.message : "The review could not be started."}</InlineAlert>
       )}

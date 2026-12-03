@@ -66,6 +66,7 @@ export const ReviewEvent = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("review.closed"), finalAction: DecisionAction }),
   z.object({ type: z.literal("review.failed"), reason: z.string() }),
+  z.object({ type: z.literal("review.superseded"), by: z.string(), reason: z.string() }),
 ]);
 export type ReviewEvent = z.infer<typeof ReviewEvent>;
 export type ReviewEventType = ReviewEvent["type"];

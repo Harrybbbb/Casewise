@@ -15,7 +15,7 @@ import { actorLabel } from "@/lib/formatting/labels";
 
 const TYPES = [
   "review.created", "review.planned", "step.started", "step.attempt_failed", "step.completed", "step.failed", "handoff",
-  "recommendation.produced", "policy.evaluated", "action.executed", "review.awaiting_human", "decision.recorded", "review.closed", "review.failed",
+  "recommendation.produced", "policy.evaluated", "action.executed", "review.awaiting_human", "decision.recorded", "review.closed", "review.failed", "review.superseded",
 ];
 const ACTORS = ["supervisor", "agent:", "policy:", "user:"];
 
@@ -32,6 +32,7 @@ function summary(e: AuditItem): string {
     case "decision.recorded": return `${p.action} by ${actorLabel(String(p.actor))}${p.agreesWithRecommendation ? "" : " (override)"}`;
     case "review.closed": return `Final action ${p.finalAction}`;
     case "review.failed": return String(p.reason);
+    case "review.superseded": return "Replaced by a newer review of the same case";
     case "review.created": return `${p.autonomyMode}, ${p.policyVersion}`;
     case "review.awaiting_human": return `${(p.reasons as string[]).length} checks did not pass`;
     default: return "";

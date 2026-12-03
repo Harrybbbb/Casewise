@@ -200,8 +200,10 @@ is stored on every review and decision.
 - [x] Human decision with rationale, override acknowledgement, row-locked and idempotent (`409` on a second decision)
 - [x] Append-only event log per review (DB trigger blocks `UPDATE`); trace UI rendered only from events
 - [x] Global audit log with type/actor filters; review queue (policy settings are internal: env + README, not shown in the app)
-- [x] One active review per case (partial unique index); crash sweeper
-- [x] Tests: 51 agent-runtime tests (supervisor, guardrails, LangChain, OpenAI contract, policy, state machine) and 3 API integration tests
+- [x] One open review per case (queued, running or waiting for a decision), enforced by the `one_open_review`
+  partial unique index and a clear `409 REVIEW_AWAITING_DECISION`; older duplicates were marked `SUPERSEDED` by a
+  migration with an audit event, never deleted; crash sweeper
+- [x] Tests: 51 agent-runtime tests (supervisor, guardrails, LangChain, OpenAI contract, policy, state machine) and 4 API integration tests
 - [x] `USE_FAKE_LLM` switch between the fake model and OpenAI; model guardrails; `pnpm eval` harness with adversarial cases
 - [ ] Dark-mode toggle (tokens are in place, no switch)
 - [x] LangChain integration: any chat model behind the same interface, plus a deterministic fake chat model (default)
@@ -276,8 +278,9 @@ checks the rule-floor guardrail still holds behind LangChain, checks that a non-
 `FakeListChatModel` becomes `INVALID_OUTPUT` and falls back, and checks that case data stays inside the `<data>` block.
 
 Plus per-sample verdict checks, `decision-policy.spec.ts` (table-driven over the six checks) and state-machine tests.
-`apps/api/test/reviews.integration.spec.ts`: start → poll → decision → `409` on a second decision; `409` on a second
-active review; `422` validation issues mapped to paths.
+`apps/api/test/reviews.integration.spec.ts` runs against its own `<db>_test` database (created, migrated and emptied
+automatically): start → poll → decision → `409` on a second decision; a new review is refused while one waits for a
+decision and allowed after it; two simultaneous starts produce exactly one review; `422` issues mapped to paths.
 
 ## 15. AI tools used and personal decisions
 

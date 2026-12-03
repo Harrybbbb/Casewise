@@ -70,6 +70,11 @@ describe("review state machine", () => {
     expect(() => transition("CLOSED", "decision.recorded")).toThrow();
     expect(() => transition("RUNNING", "action.executed")).toThrow();
   });
+  it("only lets an unfinished review be superseded", () => {
+    expect(transition("AWAITING_HUMAN", "review.superseded")).toBe("SUPERSEDED");
+    expect(() => transition("CLOSED", "review.superseded")).toThrow();
+    expect(() => transition("SUPERSEDED", "decision.recorded")).toThrow();
+  });
   it("allows a human to close an awaiting review", () => {
     expect(transition(transition("AWAITING_HUMAN", "decision.recorded"), "review.closed")).toBe("CLOSED");
   });
