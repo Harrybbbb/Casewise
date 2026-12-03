@@ -42,6 +42,11 @@ export const ReviewEvent = z.discriminatedUnion("type", [
     confidence: z.number(),
     ruleFloor: Verdict,
     llmVerdict: Verdict.optional(),
+    summary: z.string(),
+    reasons: z.array(z.object({ text: z.string(), findingIds: z.array(z.string()) })),
+    inputsMissing: z.array(AgentId),
+    inputsHash: z.string(),
+    degraded: z.boolean().optional(),
   }),
   z.object({
     type: z.literal("policy.evaluated"),

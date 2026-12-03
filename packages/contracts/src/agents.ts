@@ -17,7 +17,7 @@ export const AgentResult = <T extends z.ZodTypeAny>(output: T) =>
     agentId: AgentId,
     status: z.enum(["COMPLETED", "FAILED"]),
     output: output.optional(),
-    attempts: z.number().int().min(1),
+    attempts: z.number().int().min(0),
     durationMs: z.number().int(),
     degraded: z.boolean().optional(),
     error: z.object({ kind: AgentErrorKind, message: z.string() }).optional(),
@@ -84,6 +84,8 @@ export const RecommendationInput = z.object({
   documents: AgentResult(DocumentCompletenessOutput),
   identity: AgentResult(IdentityConsistencyOutput),
   risk: AgentResult(RiskIndicatorOutput),
+  // synthetic findings added by the supervisor, e.g. AGENT_UNAVAILABLE for a failed specialist
+  syntheticFindings: z.array(Finding).default([]),
 });
 export type RecommendationInput = z.infer<typeof RecommendationInput>;
 
