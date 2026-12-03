@@ -1,0 +1,106 @@
+import { Inject, Injectable, Logger } from "@nestjs/common";
+import { type LlmProvider, MockLlmProvider, OpenAiLlmProvider, POLICY_VERSION, runReview, sha256 } from "@reviewer/agents";
+import type { AutonomyMode } from "@reviewer/contracts";
+import type { Prisma } from "@reviewer/db";
+import { AppError, notFound } from "../../common/app-error";
+import { APP_ENV, type AppEnv } from "../../config/config.module";
+import { PrismaService } from "../../infrastructure/database/prisma.service";
+import { DecisionsService } from "../decisions/decisions.service";
+import { ReviewEventWriter } from "./event-sink";
+
+/**
+ * Runs reviews in-process. The boundary is already a worker boundary: it receives a reviewId,
+ * loads state from the DB and only talks to packages/agents and Prisma.
+ */
+@Injectable()
+export class ReviewRunnerService {
+  private readonly logger = new Logger(ReviewRunnerService.name);
+  private readonly llm: LlmProvider;
+  private readonly inflight = new Set<Promise<unknown>>();
+
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(ReviewEventWriter) private readonly writer: ReviewEventWriter,
+    @Inject(DecisionsService) private readonly decisions: DecisionsService,
+    @Inject(APP_ENV) private readonly env: AppEnv,
+  ) {
+    this.llm =
+      env.LLM_PROVIDER === "openai" ? new OpenAiLlmProvider(env.OPENAI_API_KEY ?? "", env.OPENAI_MODEL) : new MockLlmProvider();
+  }
+
+  /** Create a QUEUED review with a snapshot of the case and start it without awaiting. */
+  async start(caseId: string, mode: AutonomyMode): Promise<{ reviewId: string }> {
+    const c = await this.prisma.case.findUnique({ where: { id: caseId } });
+    if (!c) throw notFound("Case");
+    const snapshot = c.data as unknown;
+    const caseSnapshotHash = sha256(snapshot);
+
+    let reviewId: string;
+    try {
+      reviewId = await this.prisma.$transaction(async (tx) => {
+        const review = await tx.review.create({
+          data: {
+            caseId,
+            autonomyMode: mode,
+            policyVersion: POLICY_VERSION,
+            caseSnapshot: snapshot as Prisma.InputJsonValue,
+            caseSnapshotHash,
+          },
+        });
+        await this.writer.lock(tx, review.id);
+        await this.writer.appendLocked(
+          tx,
+          review.id,
+          "QUEUED",
+          { type: "review.created", autonomyMode: mode, policyVersion: POLICY_VERSION, caseSnapshotHash },
+          "supervisor",
+        );
+        return review.id;
+      });
+    } catch (err) {
+      if (isUniqueViolation(err)) throw new AppError(409, "REVIEW_ALREADY_ACTIVE", "A review is already running for this case.");
+      throw err;
+    }
+
+    const run = this.run(reviewId, mode, snapshot).finally(() => this.inflight.delete(run));
+    this.inflight.add(run);
+    this.logger.log(`review started review=${reviewId} case=${caseId} mode=${mode}`);
+    return { reviewId };
+  }
+
+  private async run(reviewId: string, mode: AutonomyMode, snapshot: unknown) {
+    try {
+      const outcome = await runReview(
+        { reviewId, mode, caseSnapshot: snapshot },
+        {
+          sink: this.writer.sinkFor(reviewId),
+          llm: this.llm,
+          executor: this.decisions,
+          deadlineMs: this.env.REVIEW_DEADLINE_MS,
+          allowFaultInjection: this.env.ALLOW_FAULT_INJECTION,
+          autonomyEnabled: this.env.AUTONOMY_ENABLED,
+          minConfidence: this.env.AUTO_APPROVE_MIN_CONFIDENCE,
+          simulatedLatency: this.env.LLM_PROVIDER === "mock" && this.env.MOCK_LATENCY ? [300, 900] : undefined,
+        },
+      );
+      this.logger.log(`review finished review=${reviewId} status=${outcome.status}`);
+    } catch (err) {
+      this.logger.error(`review crashed review=${reviewId} (${err instanceof Error ? err.name : "unknown"})`);
+      try {
+        await this.writer.emit(reviewId, { type: "review.failed", reason: "internal error" }, "supervisor");
+      } catch {
+        /* already terminal */
+      }
+    }
+  }
+
+  /** For tests and graceful shutdown. */
+  async drain() {
+    await Promise.allSettled([...this.inflight]);
+  }
+}
+
+function isUniqueViolation(err: unknown): boolean {
+  const e = err as { code?: string; message?: string; meta?: unknown };
+  return e?.code === "P2002" || /one_active_review|unique constraint/i.test(e?.message ?? "") || JSON.stringify(e?.meta ?? "").includes("23505");
+}

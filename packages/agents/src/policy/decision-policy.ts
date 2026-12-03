@@ -31,7 +31,7 @@ export interface PolicyInput {
 export function evaluatePolicy(input: PolicyInput): PolicyEvaluation {
   const min = input.minConfidence ?? DEFAULT_MIN_CONFIDENCE;
   const notOk = (Object.entries(input.steps) as [AgentId, StepStatus][]).filter(([, s]) => s !== "COMPLETED");
-  const degraded = [...(input.degraded ?? []), ...(input.recommendation.degraded ? (["recommendation"] as AgentId[]) : [])];
+  const degraded = [...new Set([...(input.degraded ?? []), ...(input.recommendation.degraded ? (["recommendation"] as AgentId[]) : [])])];
   const material = input.findings.filter((f) => SEVERITY_RANK[f.severity] >= SEVERITY_RANK.MEDIUM);
   const verdict = input.recommendation.verdict;
 
