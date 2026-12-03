@@ -5,7 +5,7 @@
 - [x] Phase 2 — Agent runtime + tests
 - [x] Phase 3 — API
 - [x] Phase 4 — Web
-- [ ] Phase 5 — Docs
+- [x] Phase 5 — Docs
 - [ ] Phase 6 — Final checks
 
-Next step: Phase 5 (docs).
+Next step: Phase 6 (final checks).
