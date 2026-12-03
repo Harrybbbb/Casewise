@@ -1,27 +1,26 @@
 "use client";
 import Link from "next/link";
-import { Fragment, use, useMemo, useState } from "react";
+import { use, useMemo, useState } from "react";
 import { MonoId } from "@/components/data-display/MonoId";
-import { JsonViewer } from "@/components/data-display/JsonViewer";
 import { fieldAnchor } from "@/components/data-display/KeyValueGrid";
 import { ErrorState } from "@/components/feedback/ErrorState";
 import { InlineAlert } from "@/components/feedback/InlineAlert";
 import { StatusBadge } from "@/components/feedback/StatusBadge";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CaseOverview } from "@/features/cases/components/CaseOverview";
 import { DecisionForm } from "@/features/decisions/components/DecisionForm";
 import { DecisionOutcome } from "@/features/decisions/components/DecisionOutcome";
 import { useReview } from "@/features/reviews/api/queries";
 import { PolicyChecklist } from "@/features/reviews/components/PolicyChecklist";
+import { EventTimeline } from "@/features/reviews/components/EventTimeline";
 import { RecommendationPanel } from "@/features/reviews/components/RecommendationPanel";
 import { TraceTimeline } from "@/features/reviews/components/TraceTimeline";
 import { REVIEW_STATUS } from "@/features/reviews/presentation";
 import { buildTrace, flagsFromFindings } from "@/features/reviews/trace";
-import { actorLabel, MODE_LABEL } from "@/lib/formatting/labels";
-import { formatDuration, formatTime } from "@/lib/formatting/time";
+import { MODE_LABEL } from "@/lib/formatting/labels";
+import { formatDuration } from "@/lib/formatting/time";
 
 export default function ReviewPage({ params }: { params: Promise<{ reviewId: string }> }) {
   const { reviewId } = use(params);
@@ -79,7 +78,7 @@ export default function ReviewPage({ params }: { params: Promise<{ reviewId: str
           <Tabs value={tab} onValueChange={setTab}>
             <TabsList>
               <TabsTrigger value="trace">Trace</TabsTrigger>
-              <TabsTrigger value="events">Events <span className="ml-1 text-xs tabular text-muted-foreground">{r.events.length}</span></TabsTrigger>
+              <TabsTrigger value="events">History <span className="ml-1 text-xs tabular text-muted-foreground">{r.events.length}</span></TabsTrigger>
               <TabsTrigger value="case">Case snapshot</TabsTrigger>
             </TabsList>
             <TabsContent value="trace" className="animate-fade-in pt-4">
@@ -87,7 +86,7 @@ export default function ReviewPage({ params }: { params: Promise<{ reviewId: str
               <TraceTimeline trace={trace} status={r.status} onEvidence={showEvidence} />
             </TabsContent>
             <TabsContent value="events" className="animate-fade-in pt-4">
-              <EventsTable review={r} />
+              <EventTimeline events={r.events} labels={trace.findingLabel} />
             </TabsContent>
             <TabsContent value="case" className="animate-fade-in pt-4">
               <p className="mb-4 flex items-center gap-2 text-xs text-muted-foreground">
@@ -128,45 +127,6 @@ export default function ReviewPage({ params }: { params: Promise<{ reviewId: str
         </aside>
       </div>
     </>
-  );
-}
-
-function EventsTable({ review }: { review: NonNullable<ReturnType<typeof useReview>["data"]> }) {
-  const [open, setOpen] = useState<number | null>(null);
-  return (
-    <div className="overflow-x-auto">
-      <p className="mb-2 text-xs text-muted-foreground">Append-only. The trace above is rendered from these events.</p>
-      <Table className="text-[13px]">
-        <TableHeader>
-          <TableRow>
-            {["Seq", "Time", "Actor", "Event"].map((h) => <TableHead key={h} className="h-9 text-xs text-muted-foreground">{h}</TableHead>)}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {review.events.map((e) => (
-            <Fragment key={e.seq}>
-              <TableRow
-                tabIndex={0}
-                aria-expanded={open === e.seq}
-                onClick={() => setOpen(open === e.seq ? null : e.seq)}
-                onKeyDown={(k) => k.key === "Enter" && setOpen(open === e.seq ? null : e.seq)}
-                className="h-10 cursor-pointer hover:bg-accent"
-              >
-                <TableCell className="font-mono text-xs tabular">{e.seq}</TableCell>
-                <TableCell className="font-mono text-xs tabular">{formatTime(e.createdAt)}</TableCell>
-                <TableCell className="font-mono text-xs">{actorLabel(e.actor)}</TableCell>
-                <TableCell className="font-mono text-xs">{e.type}</TableCell>
-              </TableRow>
-              {open === e.seq && (
-                <TableRow>
-                  <TableCell colSpan={4} className="bg-background"><JsonViewer value={e.payload} label="payload" /></TableCell>
-                </TableRow>
-              )}
-            </Fragment>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
   );
 }
 

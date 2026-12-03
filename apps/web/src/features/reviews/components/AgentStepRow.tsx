@@ -4,12 +4,13 @@ import { ChevronRight } from "lucide-react";
 import { AGENT_META } from "@reviewer/contracts";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Skeleton } from "@/components/ui/skeleton";
-import { JsonViewer } from "@/components/data-display/JsonViewer";
 import { StatusDot } from "@/components/feedback/StatusBadge";
 import { formatDuration } from "@/lib/formatting/time";
 import { cn } from "@/lib/utils";
 import { AGENT_ICON, STEP_STATUS, TONE_CLASSES } from "../presentation";
 import { type StepView, stepSummary } from "../trace";
+import { AgentOutputView } from "./AgentOutputView";
+import { TechnicalDetails } from "./EventTimeline";
 import { FindingList } from "./FindingList";
 
 const KIND_TEXT: Record<string, string> = { TIMEOUT: "timed out", EXCEPTION: "raised an exception", INVALID_OUTPUT: "returned invalid output" };
@@ -70,17 +71,10 @@ export function AgentStepRow({ step, labels, onEvidence, defaultOpen, synthetic 
             <div className="mb-3"><FindingList findings={synthetic} labels={labels} onEvidence={onEvidence} /></div>
           </>
         )}
-        {step.agentId !== "recommendation" && step.status === "COMPLETED" && (
-          <div className="mb-3"><FindingList findings={step.findings} labels={labels} onEvidence={onEvidence} /></div>
+        {step.status === "COMPLETED" && (
+          <AgentOutputView agentId={step.agentId} output={step.output} labels={labels} onEvidence={onEvidence} />
         )}
-        {step.output != null && (
-          <Collapsible>
-            <CollapsibleTrigger className="group flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
-              <ChevronRight className="size-3.5 transition-transform group-data-[state=open]:rotate-90" aria-hidden /> Raw output
-            </CollapsibleTrigger>
-            <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down"><div className="pt-2 pb-3"><JsonViewer value={step.output} label="raw output" /></div></CollapsibleContent>
-          </Collapsible>
-        )}
+        {step.output != null && <TechnicalDetails value={step.output} />}
         </div>
       </CollapsibleContent>
     </Collapsible>

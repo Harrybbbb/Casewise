@@ -1,5 +1,6 @@
 import type { Finding } from "@reviewer/contracts";
 import { StatusBadge } from "@/components/feedback/StatusBadge";
+import { fieldLabel } from "../fields";
 import { SEVERITY } from "../presentation";
 
 export const findingAnchor = (id: string) => `finding-${id.replace(/[^\w]+/g, "-")}`;
@@ -22,17 +23,22 @@ export function FindingList({ findings, labels, onEvidence }: {
           <p className="mt-0.5 text-muted-foreground">{f.detail}</p>
           <ul className="mt-1 flex flex-col gap-0.5">
             {f.evidence.map((ev, i) => (
-              <li key={i} className="font-mono text-xs">
-                <button
-                  type="button"
-                  onClick={() => onEvidence?.(ev.path)}
-                  className="text-info underline-offset-2 hover:underline"
-                  title="Show this field in the case snapshot"
-                >
-                  {ev.path}
-                </button>
-                <span className="text-muted-foreground">: {ev.observed}</span>
-                {ev.expected && <span className="text-muted-foreground"> (expected {ev.expected})</span>}
+              <li key={i} className="text-xs">
+                {onEvidence ? (
+                  <button
+                    type="button"
+                    onClick={() => onEvidence(ev.path)}
+                    className="font-medium text-info underline-offset-2 hover:underline"
+                    title="Show this field in the case snapshot"
+                  >
+                    {fieldLabel(ev.path)}
+                  </button>
+                ) : (
+                  <span className="font-medium">{fieldLabel(ev.path)}</span>
+                )}
+                <span className="text-muted-foreground">: </span>
+                <span className="text-foreground">{ev.observed}</span>
+                {ev.expected && <span className="text-muted-foreground"> · expected {ev.expected}</span>}
               </li>
             ))}
           </ul>

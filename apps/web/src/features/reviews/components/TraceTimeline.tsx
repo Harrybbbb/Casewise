@@ -30,7 +30,7 @@ export function TraceTimeline({ trace, status, onEvidence }: { trace: TraceView;
         Stage 2 · hand-off
         {trace.handoffHash && (
           <span className="ml-2 tracking-normal normal-case">
-            payload <MonoId value={trace.handoffHash} />
+            fingerprint <MonoId value={trace.handoffHash} />
           </span>
         )}
       </StageLabel>
