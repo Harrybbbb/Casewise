@@ -1,0 +1,24 @@
+{
+  "name": "onboarding-case-reviewer",
+  "private": true,
+  "packageManager": "pnpm@11.21.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "turbo run dev --parallel --filter=@reviewer/api --filter=@reviewer/web",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write .",
+    "infra:up": "docker compose -f infra/compose.yaml up -d",
+    "infra:down": "docker compose -f infra/compose.yaml down",
+    "db:generate": "pnpm --filter @reviewer/db generate",
+    "db:migrate": "pnpm --filter @reviewer/db migrate",
+    "db:seed": "pnpm --filter @reviewer/db seed"
+  },
+  "devDependencies": {
+    "prettier": "^3.6.2",
+    "turbo": "^2.5.8",
+    "typescript": "^5.9.3"
+  }
+}
