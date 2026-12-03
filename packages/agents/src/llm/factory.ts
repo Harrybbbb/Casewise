@@ -1,29 +1,40 @@
 import { ChatOpenAI } from "@langchain/openai";
 import { CasewiseFakeChatModel } from "./fake-chat-model";
+import { type GuardrailOptions, GuardedLlmProvider } from "./guardrails";
 import { LangChainLlmProvider } from "./langchain.provider";
-import { MockLlmProvider } from "./mock.provider";
-import { OpenAiLlmProvider } from "./openai.provider";
 import type { LlmProvider } from "./provider";
 
-export const LLM_PROVIDERS = ["mock", "langchain-fake", "langchain-openai", "openai"] as const;
-export type LlmProviderName = (typeof LLM_PROVIDERS)[number];
+export interface LlmConfig {
+  /** true → LangChain with the deterministic fake chat model; false → LangChain with ChatOpenAI. */
+  useFakeLlm: boolean;
+  openaiApiKey?: string;
+  openaiModel?: string;
+  /** Per-request timeout given to the OpenAI client (our own per-attempt timeout still applies). */
+  requestTimeoutMs?: number;
+  guardrails?: GuardrailOptions;
+}
 
-/** Providers that never call out and so get simulated latency in dev. */
-export const OFFLINE_PROVIDERS: LlmProviderName[] = ["mock", "langchain-fake"];
-
-export function createLlmProvider(cfg: { provider: LlmProviderName; openaiApiKey?: string; openaiModel?: string }): LlmProvider {
-  switch (cfg.provider) {
-    case "mock":
-      return new MockLlmProvider();
-    case "langchain-fake":
-      return new LangChainLlmProvider(new CasewiseFakeChatModel(), { name: "langchain:fake" });
-    case "langchain-openai":
-      if (!cfg.openaiApiKey) throw new Error("OPENAI_API_KEY is required when LLM_PROVIDER=langchain-openai");
-      return new LangChainLlmProvider(
-        new ChatOpenAI({ model: cfg.openaiModel ?? "gpt-4.1-mini", apiKey: cfg.openaiApiKey, temperature: 0 }),
-        { structuredOutput: true, name: "langchain:openai" },
-      );
-    case "openai":
-      return new OpenAiLlmProvider(cfg.openaiApiKey ?? "", cfg.openaiModel);
+/**
+ * The one place that decides which model runs. Both paths go through the same LangChain chain
+ * and the same guardrails, so switching USE_FAKE_LLM changes the model and nothing else.
+ */
+export function createLlmProvider(cfg: LlmConfig): GuardedLlmProvider {
+  let inner: LlmProvider;
+  if (cfg.useFakeLlm) {
+    inner = new LangChainLlmProvider(new CasewiseFakeChatModel(), { name: "langchain:fake" });
+  } else {
+    if (!cfg.openaiApiKey) throw new Error("OPENAI_API_KEY is required when USE_FAKE_LLM=false");
+    const model = cfg.openaiModel ?? "gpt-4.1-mini";
+    inner = new LangChainLlmProvider(
+      new ChatOpenAI({
+        model,
+        apiKey: cfg.openaiApiKey,
+        temperature: 0,
+        maxRetries: 1, // our runtime owns retries and backoff
+        timeout: cfg.requestTimeoutMs ?? 15_000,
+      }),
+      { structuredOutput: true, name: `langchain:openai:${model}` },
+    );
   }
+  return new GuardedLlmProvider(inner, cfg.guardrails);
 }

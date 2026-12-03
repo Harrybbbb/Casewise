@@ -14,6 +14,7 @@ export * from "./llm/openai.provider";
 export * from "./llm/langchain.provider";
 export * from "./llm/fake-chat-model";
 export * from "./llm/factory";
+export * from "./llm/guardrails";
 export * from "./fault-injection";
 export { sha256, canonicalJson } from "./util";
 export { SYNTHETIC_SANCTIONS } from "./reference/sanctions";

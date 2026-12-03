@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
-import { createLlmProvider, type LlmProvider, OFFLINE_PROVIDERS, POLICY_VERSION, runReview, sha256 } from "@reviewer/agents";
+import { createLlmProvider, type GuardedLlmProvider, POLICY_VERSION, runReview, sha256 } from "@reviewer/agents";
 import type { AutonomyMode } from "@reviewer/contracts";
 import type { Prisma } from "@reviewer/db";
 import { AppError, notFound } from "../../common/app-error";
@@ -15,7 +15,7 @@ import { ReviewEventWriter } from "./event-sink";
 @Injectable()
 export class ReviewRunnerService {
   private readonly logger = new Logger(ReviewRunnerService.name);
-  private readonly llm: LlmProvider;
+  readonly llm: GuardedLlmProvider;
   private readonly inflight = new Set<Promise<unknown>>();
 
   constructor(
@@ -24,7 +24,24 @@ export class ReviewRunnerService {
     @Inject(DecisionsService) private readonly decisions: DecisionsService,
     @Inject(APP_ENV) private readonly env: AppEnv,
   ) {
-    this.llm = createLlmProvider({ provider: env.LLM_PROVIDER, openaiApiKey: env.OPENAI_API_KEY, openaiModel: env.OPENAI_MODEL });
+    const modelLog = new Logger("ModelCalls");
+    this.llm = createLlmProvider({
+      useFakeLlm: env.USE_FAKE_LLM,
+      openaiApiKey: env.OPENAI_API_KEY,
+      openaiModel: env.OPENAI_MODEL,
+      requestTimeoutMs: env.LLM_REQUEST_TIMEOUT_MS,
+      guardrails: {
+        maxConcurrency: env.LLM_MAX_CONCURRENCY,
+        breakerThreshold: env.LLM_CIRCUIT_BREAKER_THRESHOLD,
+        maxStringChars: env.LLM_MAX_FIELD_CHARS,
+        // metadata only: never the prompt, the case data or the reply
+        onCall: (r) =>
+          (r.outcome === "ok" ? modelLog.log.bind(modelLog) : modelLog.warn.bind(modelLog))(
+            `task=${r.task} provider=${r.provider} ms=${r.durationMs} outcome=${r.outcome}${r.errorName ? ` error=${r.errorName}` : ""}`,
+          ),
+      },
+    });
+    this.logger.log(`model provider: ${this.llm.name}`);
   }
 
   /** Create a QUEUED review with a snapshot of the case and start it without awaiting. */
@@ -79,7 +96,10 @@ export class ReviewRunnerService {
           allowFaultInjection: this.env.ALLOW_FAULT_INJECTION,
           autonomyEnabled: this.env.AUTONOMY_ENABLED,
           minConfidence: this.env.AUTO_APPROVE_MIN_CONFIDENCE,
-          simulatedLatency: OFFLINE_PROVIDERS.includes(this.env.LLM_PROVIDER) && this.env.MOCK_LATENCY ? [300, 900] : undefined,
+          simulatedLatency: this.env.USE_FAKE_LLM && this.env.MOCK_LATENCY ? [300, 900] : undefined,
+          // real model calls are slower than the fake: double the per-attempt timeouts (10 s / 16 s)
+          timeoutScale: this.env.USE_FAKE_LLM ? 1 : 2,
+          maxModelCalls: this.env.LLM_MAX_CALLS_PER_REVIEW,
         },
       );
       this.logger.log(`review finished review=${reviewId} status=${outcome.status}`);

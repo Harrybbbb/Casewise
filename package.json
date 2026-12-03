@@ -2,7 +2,9 @@
   "name": "casewise",
   "private": true,
   "packageManager": "pnpm@11.21.0",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "turbo run dev --parallel --filter=@reviewer/api --filter=@reviewer/web",
     "build": "turbo run build",
@@ -14,7 +16,8 @@
     "infra:down": "docker compose -f infra/compose.yaml down",
     "db:generate": "pnpm --filter @reviewer/db generate",
     "db:migrate": "pnpm --filter @reviewer/db migrate",
-    "db:seed": "pnpm --filter @reviewer/db seed"
+    "db:seed": "pnpm --filter @reviewer/db seed",
+    "eval": "pnpm --filter @reviewer/agents eval"
   },
   "devDependencies": {
     "prettier": "^3.6.2",

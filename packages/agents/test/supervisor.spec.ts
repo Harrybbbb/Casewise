@@ -48,7 +48,7 @@ describe("supervisor workflow guarantees", () => {
           verdict: "APPROVE",
           confidence: 0.99,
           summary: "Looks fine.",
-          reasons: [{ text: "Trust me.", findingIds: [] }],
+          reasons: [{ text: "The match is probably a namesake.", findingIds: ["risk-indicator:RISK_SANCTIONS_MATCH:1"] }],
         }),
       },
     });

@@ -18,6 +18,7 @@ export interface RunDeps {
 }
 
 const BACKOFF_MS = [250, 750];
+const SAFE_ERROR_NAMES = new Set(["SimulatedFaultError", "ModelGuardrailError", "CircuitOpenError", "ModelBudgetExceededError"]);
 
 export function backoff(attempt: number, random: () => number = Math.random, scale = 1): number {
   const base = BACKOFF_MS[Math.min(attempt - 1, BACKOFF_MS.length - 1)] ?? 750;
@@ -51,7 +52,7 @@ export function classify(err: unknown): AgentErrorKind {
 /** Never include provider bodies or stack traces; only our own error classes keep their message. */
 export function safeMessage(err: unknown): string {
   if (err instanceof AgentTimeoutError || err instanceof InvalidOutputError) return err.message;
-  if (err instanceof Error && err.name === "SimulatedFaultError") return err.message;
+  if (err instanceof Error && SAFE_ERROR_NAMES.has(err.name)) return err.message;
   return "agent raised an exception";
 }
 

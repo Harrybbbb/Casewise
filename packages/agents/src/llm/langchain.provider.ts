@@ -1,6 +1,7 @@
 import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
 import { StringOutputParser } from "@langchain/core/output_parsers";
 import { ChatPromptTemplate } from "@langchain/core/prompts";
+import { z } from "zod";
 import { InvalidOutputError } from "../core/agent";
 import type { LlmProvider, LlmRequest, LlmTask } from "./provider";
 
@@ -37,7 +38,10 @@ export class LangChainLlmProvider implements LlmProvider {
   async complete<K extends LlmTask>(req: LlmRequest<K>): Promise<unknown> {
     const vars = { system: req.system, task: req.task, data: JSON.stringify(req.input) };
     if (this.options.structuredOutput) {
-      const chain = this.prompt.pipe(this.model.withStructuredOutput(req.schema, { name: req.task.replace(/\W/g, "_") }));
+      // Send a strict-mode-compatible JSON schema; the agent re-validates the reply with the full zod schema.
+      const chain = this.prompt.pipe(
+        this.model.withStructuredOutput(toStrictJsonSchema(req.schema), { name: req.task.replace(/\W/g, "_"), method: "jsonSchema", strict: true }),
+      );
       return chain.invoke(vars, { signal: req.signal });
     }
     const text = await this.prompt.pipe(this.model).pipe(new StringOutputParser()).invoke(vars, { signal: req.signal });
@@ -54,4 +58,19 @@ export function parseJsonReply(text: string): unknown {
   } catch {
     throw new InvalidOutputError("model reply was not valid JSON");
   }
+}
+
+// Keywords OpenAI strict structured output rejects. Limits they express are still enforced by zod afterwards.
+const UNSUPPORTED = new Set(["$schema", "title", "minLength", "maxLength", "minItems", "maxItems", "minimum", "maximum", "default"]);
+
+/** zod → JSON schema, minus keywords strict structured output does not accept. */
+export function toStrictJsonSchema(schema: z.ZodType): Record<string, unknown> {
+  const strip = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map(strip);
+    if (v && typeof v === "object") {
+      return Object.fromEntries(Object.entries(v).filter(([k]) => !UNSUPPORTED.has(k)).map(([k, x]) => [k, strip(x)]));
+    }
+    return v;
+  };
+  return strip(z.toJSONSchema(schema)) as Record<string, unknown>;
 }

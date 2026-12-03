@@ -127,4 +127,5 @@ export interface AppConfigDto {
   policyVersion: string;
   faultInjection: boolean;
   llmProvider: string;
+  llmCircuitOpen: boolean;
 }

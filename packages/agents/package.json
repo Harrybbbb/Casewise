@@ -8,7 +8,8 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
     "lint": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "eval": "tsx eval/run-eval.ts"
   },
   "dependencies": {
     "@langchain/core": "^1.5.1",
@@ -19,6 +20,8 @@
   "devDependencies": {
     "@reviewer/config": "workspace:*",
     "@types/node": "^22.18.0",
+    "dotenv": "^17.4.2",
+    "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "vitest": "^3.2.4"
   }

@@ -39,6 +39,7 @@ export default function PoliciesPage() {
                 { label: "Kill switch", value: c.autonomyEnabled ? "Automation on" : "Automation off" },
                 { label: "Minimum confidence", value: c.autoApproveMinConfidence.toFixed(2), mono: true },
                 { label: "Model provider", value: c.llmProvider, mono: true },
+                { label: "Model circuit", value: c.llmCircuitOpen ? "Open: model calls paused after repeated failures" : "Closed (healthy)" },
                 { label: "Fault injection", value: c.faultInjection ? "Allowed (development)" : "Off" },
               ]}
             />

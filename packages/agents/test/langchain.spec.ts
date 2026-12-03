@@ -25,7 +25,7 @@ describe("LangChain provider", () => {
 
   it("keeps the rule-floor guardrail when the model behind LangChain tries to approve a sanctions match", async () => {
     const llm = viaLangChain({
-      "recommendation.explain": () => ({ verdict: "APPROVE", confidence: 0.99, summary: "Fine.", reasons: [{ text: "Trust me.", findingIds: [] }] }),
+      "recommendation.explain": () => ({ verdict: "APPROVE", confidence: 0.99, summary: "Fine.", reasons: [{ text: "The match is probably a namesake.", findingIds: ["risk-indicator:RISK_SANCTIONS_MATCH:1"] }] }),
     });
     const { outcome } = await review(sampleCase("CASE-1005"), { llm });
     expect(outcome.recommendation?.llmVerdict).toBe("APPROVE");

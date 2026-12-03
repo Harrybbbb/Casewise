@@ -8,3 +8,4 @@ coverage
 packages/db/src/generated
 next-env.d.ts
 .DS_Store
+packages/agents/eval/results

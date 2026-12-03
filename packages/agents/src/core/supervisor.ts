@@ -17,6 +17,7 @@ import { identityConsistencyAgent } from "../agents/identity-consistency.agent";
 import { collectFindings, recommendationAgent } from "../agents/recommendation.agent";
 import { riskIndicatorAgent } from "../agents/risk-indicator.agent";
 import { faultWrapper } from "../fault-injection";
+import { withCallBudget } from "../llm/guardrails";
 import type { LlmProvider } from "../llm/provider";
 import { evaluatePolicy, POLICY_ACTOR } from "../policy/decision-policy";
 import { isoDate, sha256, smallHash } from "../util";
@@ -50,6 +51,8 @@ export interface SupervisorDeps {
   timeoutScale?: number;
   backoffScale?: number;
   random?: () => number;
+  /** Max model calls in one review (guardrail against runaway retries or loops). */
+  maxModelCalls?: number;
 }
 
 export interface ReviewRequest {
@@ -94,6 +97,7 @@ export async function runReview(req: ReviewRequest, deps: SupervisorDeps): Promi
   const deadline = Date.now() + (deps.deadlineMs ?? 30_000);
   const fault = deps.allowFaultInjection && c.simulate ? c.simulate : undefined;
   const [minLat, maxLat] = deps.simulatedLatency ?? [0, 0];
+  const llm = withCallBudget(deps.llm, deps.maxModelCalls ?? 24);
   const depsFor = (agentId: AgentId): RunDeps => ({
     sink,
     deadline: agentId === "recommendation" ? undefined : deadline,
@@ -103,7 +107,7 @@ export async function runReview(req: ReviewRequest, deps: SupervisorDeps): Promi
     wrapAttempt: fault?.agent === agentId ? faultWrapper(fault.fault) : undefined,
     ctx: {
       reviewId: req.reviewId,
-      llm: deps.llm,
+      llm,
       now,
       pace: () =>
         maxLat > 0 ? sleep(minLat + (smallHash(`${req.reviewId}:${agentId}`) % Math.max(1, maxLat - minLat))) : Promise.resolve(),

@@ -16,7 +16,7 @@ async function main() {
   app.useBodyParser("json", { limit: "256kb" });
   configureApp(app);
   await app.listen(env.API_PORT);
-  Logger.log(`API listening on :${env.API_PORT} (llm=${env.LLM_PROVIDER}, faultInjection=${env.ALLOW_FAULT_INJECTION})`, "Bootstrap");
+  Logger.log(`API listening on :${env.API_PORT} (fakeLlm=${env.USE_FAKE_LLM}, faultInjection=${env.ALLOW_FAULT_INJECTION})`, "Bootstrap");
 }
 main().catch((err) => {
   console.error(err instanceof Error ? err.message : err);

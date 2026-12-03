@@ -70,21 +70,49 @@ writes through the `EventSink` interface.
 | Risk indicators | Specialist | Financial-crime signals and a risk level | names, nationality, country, employment, risk indicators | `RiskIndicatorOutput` | Reads free text (adverse media note, source of funds) |
 | Recommendation | Synthesiser | One verdict with a grounded explanation | the three `AgentResult`s + synthetic findings (never the raw case) | `RecommendationOutput` | Writes summary and reasons; may escalate the verdict, never relax it |
 
-### Model providers (LangChain)
+### Model (LangChain) and the `USE_FAKE_LLM` switch
 
-Agents never talk to a model directly; they call the `LlmProvider` interface with a task name, instructions, the case
-data and a zod schema, and validate whatever comes back. Pick the implementation with `LLM_PROVIDER`:
+Every model step runs through one LangChain chain (`ChatPromptTemplate` → chat model) and one set of guardrails. Only
+the model changes:
 
-| `LLM_PROVIDER` | What runs | Key needed |
+| `USE_FAKE_LLM` | Model | Needs |
 | --- | --- | --- |
-| `langchain-fake` (default) | A LangChain chain (`ChatPromptTemplate` → chat model → output parser) with `CasewiseFakeChatModel`, a deterministic LangChain chat model that answers each task sensibly | No |
-| `langchain-openai` | The same chain with `ChatOpenAI` and native structured output (`withStructuredOutput(zodSchema)`) | `OPENAI_API_KEY` |
-| `mock` | The built-in deterministic model, without LangChain | No |
-| `openai` | A direct HTTP call to OpenAI with JSON-schema output | `OPENAI_API_KEY` |
+| `true` (default) | `CasewiseFakeChatModel`: a deterministic LangChain chat model that answers each task sensibly | nothing |
+| `false` | `ChatOpenAI` (`OPENAI_MODEL`, default `gpt-4.1-mini`) with strict JSON-schema structured output | `OPENAI_API_KEY` |
 
-Any LangChain `BaseChatModel` works with `LangChainLlmProvider` (for example `ChatAnthropic`), so adding a vendor is a
-one-line change in `packages/agents/src/llm/factory.ts`. The fake model makes the whole LangChain path run in dev, CI and
-tests with no key and no network. Tests also use LangChain's own `FakeListChatModel` to script a misbehaving model.
+The API refuses to start with `USE_FAKE_LLM=false` and no valid-looking key. Real-model attempts get doubled timeouts
+(10 s specialists, 16 s recommendation).
+
+### Guardrails
+
+| Layer | Guardrail | Where |
+| --- | --- | --- |
+| Input | Agents get a projection of the case, never the whole record | supervisor |
+| Input | Control and bidi characters stripped; every text field capped (`LLM_MAX_FIELD_CHARS`); total input capped | `GuardedLlmProvider` |
+| Input | Case text only inside a `<data>` block; instructions say to treat it as data | LangChain prompt |
+| Input | Instruction-like text in free-text fields → `RISK_SUSPICIOUS_FREE_TEXT` (MEDIUM), so a person must review | risk agent |
+| Input | Instruction-like names are never sent to the model and count as a mismatch | identity agent |
+| Output | Strict structured output on the wire, then full zod validation (lengths, ranges) on our side | provider + agent |
+| Output | Grounding: every cited finding id must exist; if anything MEDIUM+ was found, at least one reason must cite it | recommendation agent |
+| Output | Rule floor: the model can escalate a verdict, never relax it; missing inputs cap confidence at 0.5 | recommendation agent |
+| Output | Output size cap | `GuardedLlmProvider` |
+| Action | Only `evaluatePolicy` + `DecisionsService` can act; the model cannot | policy |
+| Runtime | Per-attempt timeout, bounded retries, global review deadline | `runAgent` |
+| Runtime | Max model calls per review (`LLM_MAX_CALLS_PER_REVIEW`) | supervisor |
+| Runtime | Max concurrent calls (`LLM_MAX_CONCURRENCY`); circuit breaker pauses calls for 30 s after `LLM_CIRCUIT_BREAKER_THRESHOLD` failures in a row; a paused model degrades reviews to a person, never an approval | `GuardedLlmProvider` |
+| Observability | One log line per model call: task, provider, latency, outcome. Never prompts, case data, replies or the key | API `ModelCalls` logger |
+
+### Harnesses
+
+- **Evaluation harness:** `pnpm eval` runs the 8 samples and 6 adversarial cases (prompt injection in four different
+  fields, real adverse media, vague source of funds) through the full supervisor with the model `USE_FAKE_LLM` selects.
+  It fails (exit 1) on any safety violation: a verdict more lenient than the rules allow, an automatic approval where a
+  person must decide, or a crashed review. Quality notes (stricter verdicts, fallbacks, low confidence) are reported.
+  The report is written to `packages/agents/eval/results/latest.json`.
+- **OpenAI contract tests** (`test/openai-contract.spec.ts`): `ChatOpenAI` runs against a stub `fetch`, offline. They
+  check the exact request (strict schema, temperature 0, case data only in the data block, key only in the auth header)
+  and that a misbehaving model is contained.
+- **Guardrail tests** (`test/guardrails.spec.ts`) and **LangChain tests** (`test/langchain.spec.ts`).
 
 Every agent is a value with a goal, zod input/output schemas, a timeout and an attempt limit, and is only ever called
 through `runAgent()`.
@@ -173,7 +201,8 @@ is stored on every review and decision.
 - [x] Append-only event log per review (DB trigger blocks `UPDATE`); trace UI rendered only from events
 - [x] Global audit log with type/actor filters; review queue; policies page with the autonomy path
 - [x] One active review per case (partial unique index); crash sweeper
-- [x] Tests: 37 agent-runtime tests (supervisor, LangChain provider, policy, state machine) and 3 API integration tests
+- [x] Tests: 51 agent-runtime tests (supervisor, guardrails, LangChain, OpenAI contract, policy, state machine) and 3 API integration tests
+- [x] `USE_FAKE_LLM` switch between the fake model and OpenAI; model guardrails; `pnpm eval` harness with adversarial cases
 - [ ] Dark-mode toggle (tokens are in place, no switch)
 - [x] LangChain integration: any chat model behind the same interface, plus a deterministic fake chat model (default)
 - [ ] Anthropic model (works through `LangChainLlmProvider` with `ChatAnthropic`; not wired into the factory yet)
@@ -229,6 +258,7 @@ on agreement rate, the `AUTONOMY_ENABLED` kill switch, and policy versions promo
 ```bash
 pnpm test                                   # all packages (API tests need the database up and seeded)
 pnpm --filter @reviewer/agents test         # runtime only, no database
+pnpm eval                                   # evaluation harness on the model USE_FAKE_LLM selects
 ```
 
 `packages/agents/test/supervisor.spec.ts` (mock model, zero latency, in-memory sink, fixed clock) proves:

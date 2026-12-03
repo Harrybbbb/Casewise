@@ -24,6 +24,7 @@ export const FindingCode = z.enum([
   "RISK_CASH_INTENSIVE",
   "RISK_SOURCE_OF_FUNDS_UNCLEAR",
   "RISK_VOLUME_INCOME_MISMATCH",
+  "RISK_SUSPICIOUS_FREE_TEXT",
   // runtime
   "AGENT_UNAVAILABLE",
 ]);
