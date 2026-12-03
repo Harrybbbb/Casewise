@@ -1,0 +1,14 @@
+{
+  "reference": "CASE-1007",
+  "customerType": "INDIVIDUAL",
+  "profile": { "fullName": "Ansel Brightwater", "email": "ansel.b@example.test", "productRequested": "SAVINGS" },
+  "identity": { "dateOfBirth": "1979-12-01", "nationality": "XA" },
+  "address": { "line1": "5 Old Mill Row", "city": "Thornbury Vale", "postcode": "TV3 1AB", "country": "XA" },
+  "employment": { "status": "RETIRED", "industry": "Education", "annualIncomeBand": "25-50K", "sourceOfFunds": "Occupational pension" },
+  "documents": [
+    { "id": "doc_1", "type": "DRIVING_LICENCE", "number": "SYN-DL-7719033", "issuedOn": "2022-09-14", "expiresOn": "2032-09-13", "extracted": { "fullName": "Ansel Brightwater", "dateOfBirth": "1979-12-01" } },
+    { "id": "doc_2", "type": "PROOF_OF_ADDRESS", "number": "SYN-UB-62230", "issuedOn": "2026-11-05", "extracted": { "fullName": "Ansel Brightwater", "addressLine": "5 Old Mill Row, Thornbury Vale, TV3 1AB" } }
+  ],
+  "riskIndicators": { "selfDeclaredPep": false, "expectedMonthlyVolumeGbp": 1200, "cashIntensive": false },
+  "simulate": { "agent": "risk-indicator", "fault": "flaky_once" }
+}

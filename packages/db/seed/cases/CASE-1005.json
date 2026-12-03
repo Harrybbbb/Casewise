@@ -1,0 +1,21 @@
+{
+  "reference": "CASE-1005",
+  "customerType": "BUSINESS",
+  "profile": { "fullName": "Halden Freight Ltd", "email": "halden.freight@example.test", "productRequested": "BUSINESS_ACCOUNT" },
+  "identity": {
+    "registrationNumber": "SYN-REG-0048213",
+    "directors": [
+      { "fullName": "Corvin Ashgrove", "dateOfBirth": "1969-07-30" },
+      { "fullName": "Elena Marsh", "dateOfBirth": "1982-01-17" }
+    ]
+  },
+  "address": { "line1": "Unit 9, Kestrel Wharf", "city": "Dunmere", "postcode": "DM7 3RA", "country": "XA" },
+  "employment": { "status": "N/A", "employerOrCompany": "Halden Freight Ltd", "industry": "Freight forwarding", "sourceOfFunds": "Trading revenue from freight contracts" },
+  "documents": [
+    { "id": "doc_1", "type": "CERTIFICATE_OF_INCORPORATION", "number": "SYN-COI-0048213", "issuedOn": "2015-04-02", "extracted": { "fullName": "Halden Freight Ltd", "addressLine": "Unit 9, Kestrel Wharf, Dunmere, DM7 3RA" } },
+    { "id": "doc_2", "type": "UBO_DECLARATION", "number": "SYN-UBO-1182", "issuedOn": "2026-10-15", "extracted": { "fullName": "Corvin Ashgrove" } },
+    { "id": "doc_3", "type": "PASSPORT", "number": "SYN-P-1200455", "issuedOn": "2019-03-11", "expiresOn": "2029-03-10", "extracted": { "fullName": "Corvin Ashgrove", "dateOfBirth": "1969-07-30" } },
+    { "id": "doc_4", "type": "DRIVING_LICENCE", "number": "SYN-DL-5532190", "issuedOn": "2020-06-22", "expiresOn": "2030-06-21", "extracted": { "fullName": "Elena Marsh", "dateOfBirth": "1982-01-17" } }
+  ],
+  "riskIndicators": { "selfDeclaredPep": false, "expectedMonthlyVolumeGbp": 85000, "cashIntensive": false }
+}

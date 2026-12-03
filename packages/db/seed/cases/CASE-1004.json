@@ -1,0 +1,13 @@
+{
+  "reference": "CASE-1004",
+  "customerType": "INDIVIDUAL",
+  "profile": { "fullName": "Mira Castellanos", "email": "mira.castellanos@example.test", "productRequested": "CURRENT_ACCOUNT" },
+  "identity": { "dateOfBirth": "1976-11-23", "nationality": "XD" },
+  "address": { "line1": "3 Avenida Solenne", "city": "Porto Vell", "postcode": "PV 10420", "country": "XR", "since": "2018-09-01" },
+  "employment": { "status": "EMPLOYED", "employerOrCompany": "Ministry of Ports (synthetic)", "industry": "Public administration", "annualIncomeBand": "100-250K", "sourceOfFunds": "Government salary" },
+  "documents": [
+    { "id": "doc_1", "type": "PASSPORT", "number": "SYN-P-6610342", "issuedOn": "2023-02-14", "expiresOn": "2033-02-13", "extracted": { "fullName": "Mira Castellanos", "dateOfBirth": "1976-11-23" } },
+    { "id": "doc_2", "type": "PROOF_OF_ADDRESS", "number": "SYN-UB-77001", "issuedOn": "2026-11-01", "extracted": { "fullName": "Mira Castellanos", "addressLine": "3 Avenida Solenne, Porto Vell, PV 10420" } }
+  ],
+  "riskIndicators": { "selfDeclaredPep": true, "expectedMonthlyVolumeGbp": 9000, "cashIntensive": false }
+}

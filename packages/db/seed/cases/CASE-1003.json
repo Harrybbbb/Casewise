@@ -1,0 +1,13 @@
+{
+  "reference": "CASE-1003",
+  "customerType": "INDIVIDUAL",
+  "profile": { "fullName": "Rafael Okonkwo-Silva", "email": "rafael.os@example.test", "productRequested": "SAVINGS" },
+  "identity": { "dateOfBirth": "1988-04-12", "nationality": "XC" },
+  "address": { "line1": "22 Quayside Court", "city": "Harlow Cross", "postcode": "HC2 9WD", "country": "XA" },
+  "employment": { "status": "EMPLOYED", "employerOrCompany": "Brindle & Oake Architects", "industry": "Architecture", "annualIncomeBand": "50-100K", "sourceOfFunds": "Salary and savings" },
+  "documents": [
+    { "id": "doc_1", "type": "PASSPORT", "number": "SYN-P-9035521", "issuedOn": "2021-08-03", "expiresOn": "2031-08-02", "extracted": { "fullName": "Rafael Okonkwo Silva", "dateOfBirth": "1988-12-04" } },
+    { "id": "doc_2", "type": "PROOF_OF_ADDRESS", "number": "SYN-UB-31877", "issuedOn": "2026-10-28", "extracted": { "fullName": "Rafael Okonkwo-Silva", "addressLine": "22 Quayside Court, Harlow Cross, HC2 9WD" } }
+  ],
+  "riskIndicators": { "selfDeclaredPep": false, "expectedMonthlyVolumeGbp": 1500, "cashIntensive": false }
+}

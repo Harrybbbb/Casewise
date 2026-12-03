@@ -1,0 +1,14 @@
+{
+  "reference": "CASE-1008",
+  "customerType": "INDIVIDUAL",
+  "profile": { "fullName": "Petra Lindqvist", "email": "petra.lindqvist@example.test", "productRequested": "CURRENT_ACCOUNT" },
+  "identity": { "dateOfBirth": "1987-02-19", "nationality": "XE" },
+  "address": { "line1": "18 Harbour Steps", "city": "Saltby", "postcode": "SB9 4EE", "country": "XA" },
+  "employment": { "status": "SELF_EMPLOYED", "employerOrCompany": "Lindqvist Market Stall", "industry": "Retail", "annualIncomeBand": "25-50K", "sourceOfFunds": "Takings from market stall" },
+  "documents": [
+    { "id": "doc_1", "type": "NATIONAL_ID", "number": "SYN-N-5120087", "issuedOn": "2021-04-30", "expiresOn": "2031-04-29", "extracted": { "fullName": "Petra Lindqvist", "dateOfBirth": "1987-02-19" } },
+    { "id": "doc_2", "type": "PROOF_OF_ADDRESS", "number": "SYN-UB-19083", "issuedOn": "2026-11-18", "extracted": { "fullName": "Petra Lindqvist", "addressLine": "18 Harbour Steps, Saltby, SB9 4EE" } }
+  ],
+  "riskIndicators": { "selfDeclaredPep": false, "expectedMonthlyVolumeGbp": 2600, "cashIntensive": true },
+  "simulate": { "agent": "recommendation", "fault": "invalid_output" }
+}

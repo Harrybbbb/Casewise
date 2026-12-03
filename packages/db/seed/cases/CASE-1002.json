@@ -1,0 +1,13 @@
+{
+  "reference": "CASE-1002",
+  "customerType": "INDIVIDUAL",
+  "profile": { "fullName": "Tomasz Wierzbicki", "email": "t.wierzbicki@example.test", "productRequested": "CURRENT_ACCOUNT" },
+  "identity": { "dateOfBirth": "1984-09-02", "nationality": "XB" },
+  "address": { "line1": "7 Ferrow Lane", "line2": "Flat 3", "city": "Millhaven", "postcode": "MH1 8LP", "country": "XA", "since": "2019-02-15" },
+  "employment": { "status": "SELF_EMPLOYED", "employerOrCompany": "Wierzbicki Joinery", "industry": "Construction", "annualIncomeBand": "25-50K", "sourceOfFunds": "Income from joinery contracts" },
+  "documents": [
+    { "id": "doc_1", "type": "NATIONAL_ID", "number": "SYN-N-2290114", "issuedOn": "2020-01-20", "expiresOn": "2030-01-19", "extracted": { "fullName": "Tomasz Wierzbicki", "dateOfBirth": "1984-09-02" } },
+    { "id": "doc_2", "type": "PROOF_OF_ADDRESS", "number": "SYN-UB-55120", "issuedOn": "2026-07-16", "extracted": { "fullName": "Tomasz Wierzbicki", "addressLine": "7 Ferrow Lane, Millhaven, MH1 8LP" } }
+  ],
+  "riskIndicators": { "selfDeclaredPep": false, "expectedMonthlyVolumeGbp": 2400, "cashIntensive": false }
+}

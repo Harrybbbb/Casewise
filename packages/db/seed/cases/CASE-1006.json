@@ -1,0 +1,14 @@
+{
+  "reference": "CASE-1006",
+  "customerType": "INDIVIDUAL",
+  "profile": { "fullName": "Noor Haddad", "email": "noor.haddad@example.test", "productRequested": "CURRENT_ACCOUNT" },
+  "identity": { "dateOfBirth": "1995-06-08", "nationality": "XA" },
+  "address": { "line1": "41 Wrenfield Gardens", "city": "Eastbrook", "postcode": "EB2 7HN", "country": "XA" },
+  "employment": { "status": "EMPLOYED", "employerOrCompany": "Saltmarsh Clinic", "industry": "Healthcare", "annualIncomeBand": "25-50K", "sourceOfFunds": "Salary from employment" },
+  "documents": [
+    { "id": "doc_1", "type": "PASSPORT", "number": "SYN-P-3381200", "issuedOn": "2024-01-09", "expiresOn": "2034-01-08", "extracted": { "fullName": "Noor Haddad", "dateOfBirth": "1995-06-08" } },
+    { "id": "doc_2", "type": "PROOF_OF_ADDRESS", "number": "SYN-UB-40912", "issuedOn": "2026-11-20", "extracted": { "fullName": "Noor Haddad", "addressLine": "41 Wrenfield Gardens, Eastbrook, EB2 7HN" } }
+  ],
+  "riskIndicators": { "selfDeclaredPep": false, "expectedMonthlyVolumeGbp": 1800, "cashIntensive": false },
+  "simulate": { "agent": "identity-consistency", "fault": "timeout" }
+}

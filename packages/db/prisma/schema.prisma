@@ -1,0 +1,153 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum CustomerType {
+  INDIVIDUAL
+  BUSINESS
+}
+
+enum AutonomyMode {
+  HUMAN_APPROVAL_REQUIRED
+  HUMAN_REVIEW_ON_EXCEPTION
+}
+
+enum ReviewStatus {
+  QUEUED
+  RUNNING
+  RECOMMENDED
+  AWAITING_HUMAN
+  AUTO_DECIDED
+  CLOSED
+  FAILED
+}
+
+enum StepStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+  SKIPPED
+}
+
+enum Verdict {
+  APPROVE
+  REJECT
+  REFER
+}
+
+enum DecisionAction {
+  APPROVE
+  REJECT
+  REFER_FURTHER
+}
+
+enum DecisionActor {
+  POLICY
+  HUMAN
+}
+
+model Case {
+  id           String       @id @default(uuid()) @db.Uuid
+  reference    String       @unique
+  customerType CustomerType @map("customer_type")
+  displayName  String       @map("display_name")
+  data         Json
+  source       String
+  createdAt    DateTime     @default(now()) @map("created_at")
+  reviews      Review[]
+
+  @@map("cases")
+}
+
+model Review {
+  id               String          @id @default(uuid()) @db.Uuid
+  caseId           String          @map("case_id") @db.Uuid
+  case             Case            @relation(fields: [caseId], references: [id])
+  status           ReviewStatus    @default(QUEUED)
+  autonomyMode     AutonomyMode    @map("autonomy_mode")
+  policyVersion    String          @map("policy_version")
+  caseSnapshot     Json            @map("case_snapshot")
+  caseSnapshotHash String          @map("case_snapshot_hash")
+  policyEvaluation Json?           @map("policy_evaluation")
+  startedAt        DateTime?       @map("started_at")
+  finishedAt       DateTime?       @map("finished_at")
+  failureReason    String?         @map("failure_reason")
+  createdAt        DateTime        @default(now()) @map("created_at")
+  steps            AgentStep[]
+  events           ReviewEvent[]
+  recommendation   Recommendation?
+  decision         Decision?
+
+  @@index([status, createdAt])
+  @@map("reviews")
+}
+
+model AgentStep {
+  id         String     @id @default(uuid()) @db.Uuid
+  reviewId   String     @map("review_id") @db.Uuid
+  review     Review     @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  agentId    String     @map("agent_id")
+  stage      Int
+  status     StepStatus @default(PENDING)
+  attempts   Int        @default(0)
+  output     Json?
+  errorKind  String?    @map("error_kind")
+  durationMs Int?       @map("duration_ms")
+  degraded   Boolean    @default(false)
+
+  @@unique([reviewId, agentId])
+  @@map("agent_steps")
+}
+
+model ReviewEvent {
+  id        BigInt   @id @default(autoincrement())
+  reviewId  String   @map("review_id") @db.Uuid
+  review    Review   @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  seq       Int
+  type      String
+  actor     String
+  payload   Json
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([reviewId, seq])
+  @@index([createdAt])
+  @@map("review_events")
+}
+
+model Recommendation {
+  id         String   @id @default(uuid()) @db.Uuid
+  reviewId   String   @unique @map("review_id") @db.Uuid
+  review     Review   @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  verdict    Verdict
+  ruleFloor  Verdict  @map("rule_floor")
+  confidence Decimal  @db.Decimal(4, 3)
+  summary    String
+  reasons    Json
+  inputsHash String   @map("inputs_hash")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("recommendations")
+}
+
+model Decision {
+  id                       String         @id @default(uuid()) @db.Uuid
+  reviewId                 String         @unique @map("review_id") @db.Uuid
+  review                   Review         @relation(fields: [reviewId], references: [id])
+  action                   DecisionAction
+  actorType                DecisionActor  @map("actor_type")
+  actor                    String
+  rationale                String
+  policyVersion            String         @map("policy_version")
+  policyChecks             Json           @map("policy_checks")
+  agreesWithRecommendation Boolean        @map("agrees_with_recommendation")
+  createdAt                DateTime       @default(now()) @map("created_at")
+
+  @@map("decisions")
+}

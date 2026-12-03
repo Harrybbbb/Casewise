@@ -1,0 +1,13 @@
+{
+  "reference": "CASE-1001",
+  "customerType": "INDIVIDUAL",
+  "profile": { "fullName": "Ishita Varma", "email": "ishita.varma@example.test", "phone": "+00 7700 900101", "productRequested": "CURRENT_ACCOUNT" },
+  "identity": { "dateOfBirth": "1991-03-14", "nationality": "XA" },
+  "address": { "line1": "14 Larchmere Road", "city": "Eastbrook", "postcode": "EB4 2QT", "country": "XA", "since": "2021-06-01" },
+  "employment": { "status": "EMPLOYED", "employerOrCompany": "Corriden Analytics", "industry": "Software", "annualIncomeBand": "50-100K", "sourceOfFunds": "Monthly salary from employment" },
+  "documents": [
+    { "id": "doc_1", "type": "PASSPORT", "number": "SYN-P-4471029", "issuedOn": "2022-05-10", "expiresOn": "2032-05-09", "extracted": { "fullName": "Ishita Varma", "dateOfBirth": "1991-03-14" } },
+    { "id": "doc_2", "type": "PROOF_OF_ADDRESS", "number": "SYN-UB-88213", "issuedOn": "2026-11-12", "extracted": { "fullName": "Ishita Varma", "addressLine": "14 Larchmere Road, Eastbrook, EB4 2QT" } }
+  ],
+  "riskIndicators": { "selfDeclaredPep": false, "expectedMonthlyVolumeGbp": 3200, "cashIntensive": false }
+}
