@@ -81,14 +81,14 @@ export default function ReviewPage({ params }: { params: Promise<{ reviewId: str
               <TabsTrigger value="events">Events <span className="ml-1 text-xs tabular text-muted-foreground">{r.events.length}</span></TabsTrigger>
               <TabsTrigger value="case">Case snapshot</TabsTrigger>
             </TabsList>
-            <TabsContent value="trace" className="pt-4">
+            <TabsContent value="trace" className="animate-fade-in pt-4">
               <h2 className="sr-only">Execution trace</h2>
               <TraceTimeline trace={trace} status={r.status} onEvidence={showEvidence} />
             </TabsContent>
-            <TabsContent value="events" className="pt-4">
+            <TabsContent value="events" className="animate-fade-in pt-4">
               <EventsTable review={r} />
             </TabsContent>
-            <TabsContent value="case" className="pt-4">
+            <TabsContent value="case" className="animate-fade-in pt-4">
               <p className="mb-4 flex items-center gap-2 text-xs text-muted-foreground">
                 Exactly what the agents saw. Snapshot hash <MonoId value={r.caseSnapshotHash} />
               </p>
@@ -97,10 +97,10 @@ export default function ReviewPage({ params }: { params: Promise<{ reviewId: str
           </Tabs>
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-6 lg:border-l lg:pl-6">
+        <aside className="flex min-w-0 flex-col gap-6 self-start rounded-lg border bg-card p-5 lg:sticky lg:top-16">
           <RecommendationPanel review={r} trace={trace} />
           {r.policy && (
-            <div className="border-t pt-4">
+            <div className="animate-fade-up border-t pt-4">
               <PolicyChecklist outcome={r.policy.outcome} checks={r.policy.checks} version={r.policy.policyVersion} />
             </div>
           )}

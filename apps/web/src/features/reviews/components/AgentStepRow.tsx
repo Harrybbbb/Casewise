@@ -30,10 +30,10 @@ export function AgentStepRow({ step, labels, onEvidence, defaultOpen, synthetic 
     <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger
         disabled={!expandable}
-        className="grid min-h-11 w-full grid-cols-[12px_16px_minmax(120px,180px)_minmax(0,1fr)_auto_56px_16px] items-center gap-3 rounded-md px-2 text-left text-[13px] hover:bg-accent disabled:hover:bg-transparent"
+        className="group grid min-h-11 w-full grid-cols-[12px_16px_minmax(110px,170px)_minmax(80px,1fr)_auto_52px_16px] items-center gap-3 rounded-md px-2 text-left text-[13px] transition-colors duration-[120ms] hover:bg-accent/70 data-[state=open]:bg-accent/50 disabled:hover:bg-transparent"
         aria-label={`${meta.name}: ${st.label}. ${stepSummary(step)}`}
       >
-        <StatusDot tone={st.tone} pulse={st.pulse} className="size-2" />
+        <StatusDot tone={st.tone} pulse={st.pulse} className="size-2 ring-4 ring-card" />
         <Icon className="size-4 text-muted-foreground" strokeWidth={1.75} aria-hidden />
         <span className="truncate font-medium">{meta.name}</span>
         {step.status === "PENDING" || step.status === "RUNNING" ? (
@@ -41,7 +41,7 @@ export function AgentStepRow({ step, labels, onEvidence, defaultOpen, synthetic 
             {step.status === "RUNNING" && step.attempts > 1 ? <span>{stepSummary(step)}</span> : <Skeleton className="h-3 w-40" />}
           </span>
         ) : (
-          <span className={cn("truncate", step.status === "FAILED" ? TONE_CLASSES.reject.text : "text-muted-foreground")}>{stepSummary(step)}</span>
+          <span key={step.status} className={cn("animate-fade-in truncate", step.status === "FAILED" ? TONE_CLASSES.reject.text : "text-muted-foreground")}>{stepSummary(step)}</span>
         )}
         <span className={cn("text-xs whitespace-nowrap", step.attempts > 1 ? TONE_CLASSES.refer.text : "text-transparent")}>
           {step.attempts > 1 ? `${step.attempts} attempts` : "·"}
@@ -53,8 +53,8 @@ export function AgentStepRow({ step, labels, onEvidence, defaultOpen, synthetic 
           <span />
         )}
       </CollapsibleTrigger>
-      <CollapsibleContent className="ml-[17px] border-l border-dashed pb-3 pl-6">
-        <p className="pt-1 pb-3 text-xs text-muted-foreground">Goal: {meta.goal}</p>
+      <CollapsibleContent className="ml-[17px] overflow-hidden border-l border-dashed pl-6 data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
+        <div className="pb-3"><p className="pt-1 pb-3 text-xs text-muted-foreground">Goal: {meta.goal}</p>
         {step.failedAttempts.length > 0 && (
           <ul className="mb-3 flex flex-col gap-0.5 text-xs">
             {step.failedAttempts.map((a) => (
@@ -78,9 +78,10 @@ export function AgentStepRow({ step, labels, onEvidence, defaultOpen, synthetic 
             <CollapsibleTrigger className="group flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
               <ChevronRight className="size-3.5 transition-transform group-data-[state=open]:rotate-90" aria-hidden /> Raw output
             </CollapsibleTrigger>
-            <CollapsibleContent className="pt-2"><JsonViewer value={step.output} label="raw output" /></CollapsibleContent>
+            <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down"><div className="pt-2 pb-3"><JsonViewer value={step.output} label="raw output" /></div></CollapsibleContent>
           </Collapsible>
         )}
+        </div>
       </CollapsibleContent>
     </Collapsible>
   );

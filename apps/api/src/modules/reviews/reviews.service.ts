@@ -134,10 +134,16 @@ export class ReviewsService {
     const rows = await this.prisma.review.findMany({
       where: { status: "AWAITING_HUMAN" },
       orderBy: { createdAt: "asc" },
-      include: { case: true, recommendation: true },
+      include: { case: true, recommendation: true, steps: { select: { output: true } } },
     });
     return rows.map((r) => {
       const policy = r.policyEvaluation as PolicyEvaluation | null;
+      const findingCounts: Record<string, number> = {};
+      for (const s of r.steps) {
+        for (const f of ((s.output as { findings?: { severity: string }[] } | null)?.findings ?? [])) {
+          findingCounts[f.severity] = (findingCounts[f.severity] ?? 0) + 1;
+        }
+      }
       return {
         reviewId: r.id,
         caseId: r.caseId,
@@ -145,6 +151,8 @@ export class ReviewsService {
         applicant: r.case.displayName,
         verdict: (r.recommendation?.verdict as Verdict) ?? null,
         reasons: (policy?.checks ?? []).filter((c) => !c.passed).map((c) => c.detail),
+        failedChecks: (policy?.checks ?? []).filter((c) => !c.passed).map((c) => c.id),
+        findingCounts,
         autonomyMode: r.autonomyMode as AutonomyMode,
         waitingSince: (r.finishedAt ?? r.createdAt).toISOString(),
       };

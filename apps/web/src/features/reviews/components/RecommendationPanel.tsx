@@ -36,7 +36,7 @@ export function RecommendationPanel({ review, trace }: { review: ReviewDetail; t
       ) : (
         <>
           <div>
-            <p className={cn("flex items-center gap-2 text-2xl font-semibold tracking-[-0.01em]", TONE_CLASSES[VERDICT[rec.verdict].tone].text)}>
+            <p key={rec.verdict} className={cn("flex animate-verdict-in items-center gap-2 text-2xl font-semibold tracking-[-0.01em]", TONE_CLASSES[VERDICT[rec.verdict].tone].text)}>
               {(() => {
                 const Icon = VERDICT[rec.verdict].icon!;
                 return <Icon className="size-6" strokeWidth={1.75} aria-hidden />;
@@ -48,15 +48,15 @@ export function RecommendationPanel({ review, trace }: { review: ReviewDetail; t
             </p>
           </div>
           <ConfidenceMeter value={rec.confidence} />
-          <p className="text-sm leading-6">{rec.summary}</p>
+          <p className="animate-fade-in text-sm leading-6 [animation-delay:120ms]">{rec.summary}</p>
           <div>
             <h3 className="mb-1.5 text-sm font-semibold">Basis</h3>
-            <ol className="flex list-decimal flex-col gap-1 pl-5 text-[13px]">
+            <ol className="stagger flex list-decimal flex-col gap-1.5 pl-5 text-[13px]">
               {rec.reasons.map((r, i) => (
-                <li key={i}>
+                <li key={i} style={{ ["--i" as string]: i + 3 }}>
                   {r.text}{" "}
                   {r.findingIds.map((id) => (
-                    <a key={id} href={`#${findingAnchor(id)}`} className="font-mono text-xs text-info underline-offset-2 hover:underline">
+                    <a key={id} href={`#${findingAnchor(id)}`} className="ml-0.5 rounded-sm bg-info-subtle px-1 font-mono text-xs text-info transition-colors hover:bg-info-border/60">
                       {trace.findingLabel[id] ?? id}
                     </a>
                   ))}

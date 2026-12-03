@@ -109,9 +109,9 @@ export default function CasePage({ params }: { params: Promise<{ caseId: string 
             <TabsTrigger value="documents">Documents <span className="ml-1 text-xs tabular text-muted-foreground">{d.data.documents.length}</span></TabsTrigger>
             <TabsTrigger value="reviews">Reviews <span className="ml-1 text-xs tabular text-muted-foreground">{d.reviews.length}</span></TabsTrigger>
           </TabsList>
-          <TabsContent value="overview" className="pt-4"><CaseOverview data={d.data} flags={flags} /></TabsContent>
-          <TabsContent value="documents" className="pt-4"><DocumentsTable data={d.data} flags={flags} /></TabsContent>
-          <TabsContent value="reviews" className="pt-4">
+          <TabsContent value="overview" className="animate-fade-in pt-4"><CaseOverview data={d.data} flags={flags} /></TabsContent>
+          <TabsContent value="documents" className="animate-fade-in pt-4"><DocumentsTable data={d.data} flags={flags} /></TabsContent>
+          <TabsContent value="reviews" className="animate-fade-in pt-4">
             {d.reviews.length === 0 ? (
               <p className="text-[13px] text-muted-foreground">No reviews yet. Choose a mode and start a review.</p>
             ) : (
@@ -140,7 +140,7 @@ export default function CasePage({ params }: { params: Promise<{ caseId: string 
           </TabsContent>
         </Tabs>
 
-        <aside className="flex flex-col gap-3 lg:border-l lg:pl-6">
+        <aside className="flex flex-col gap-3 self-start rounded-lg border bg-card p-5 lg:sticky lg:top-16">
           <h2 className="text-base font-semibold">Latest recommendation</h2>
           {!d.latest ? (
             <p className="text-[13px] text-muted-foreground">Not reviewed yet.</p>

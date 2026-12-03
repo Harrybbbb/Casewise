@@ -199,7 +199,7 @@ is stored on every review and decision.
 - [x] Two autonomy modes, policy v1 with six recorded checks and a kill switch
 - [x] Human decision with rationale, override acknowledgement, row-locked and idempotent (`409` on a second decision)
 - [x] Append-only event log per review (DB trigger blocks `UPDATE`); trace UI rendered only from events
-- [x] Global audit log with type/actor filters; review queue; policies page with the autonomy path
+- [x] Global audit log with type/actor filters; review queue (policy settings are internal: env + README, not shown in the app)
 - [x] One active review per case (partial unique index); crash sweeper
 - [x] Tests: 51 agent-runtime tests (supervisor, guardrails, LangChain, OpenAI contract, policy, state machine) and 3 API integration tests
 - [x] `USE_FAKE_LLM` switch between the fake model and OpenAI; model guardrails; `pnpm eval` harness with adversarial cases

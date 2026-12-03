@@ -108,6 +108,8 @@ export interface QueueItem {
   applicant: string;
   verdict: Verdict | null;
   reasons: string[];
+  failedChecks: string[];
+  findingCounts: Record<string, number>;
   autonomyMode: AutonomyMode;
   waitingSince: string;
 }

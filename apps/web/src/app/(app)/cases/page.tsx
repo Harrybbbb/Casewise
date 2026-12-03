@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { EmptyState } from "@/components/feedback/EmptyState";
 import { ErrorState } from "@/components/feedback/ErrorState";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { StatStrip } from "@/components/data-display/StatStrip";
 import { useCases } from "@/features/cases/api/queries";
 import { CasesTable } from "@/features/cases/components/CasesTable";
 import { NewCaseDialog } from "@/features/cases/components/NewCaseDialog";
@@ -18,6 +19,18 @@ export default function CasesPage() {
   const [status, setStatus] = useState("all");
   const cases = useCases({ q, type: type === "all" ? "" : type, status: status === "all" ? "" : status });
   const filtered = q !== "" || type !== "all" || status !== "all";
+  const all = useCases({});
+  const stats = useMemo(() => {
+    const list = all.data ?? [];
+    const by = (st: string) => list.filter((c) => c.lastReview?.status === st).length;
+    return [
+      { key: "all", label: "All cases", value: list.length },
+      { key: "AWAITING_HUMAN", label: "Needs decision", value: by("AWAITING_HUMAN"), tone: "refer" as const },
+      { key: "RUNNING", label: "Running", value: by("RUNNING") + by("QUEUED") + by("RECOMMENDED"), tone: "info" as const },
+      { key: "CLOSED", label: "Closed", value: by("CLOSED") + by("AUTO_DECIDED") },
+      { key: "NONE", label: "Not reviewed", value: list.filter((c) => !c.lastReview).length },
+    ];
+  }, [all.data]);
 
   return (
     <>
@@ -26,6 +39,7 @@ export default function CasesPage() {
         meta={cases.data && <span className="tabular">{cases.data.length} {cases.data.length === 1 ? "case" : "cases"}</span>}
         actions={<NewCaseDialog />}
       />
+      <StatStrip stats={stats} selected={status} onSelect={setStatus} loading={all.isLoading} />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="relative">
           <Search className="pointer-events-none absolute top-2 left-2.5 size-4 text-muted-foreground" strokeWidth={1.75} aria-hidden />
