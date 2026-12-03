@@ -4,6 +4,7 @@ import { OnboardingCase } from "@reviewer/contracts";
 import {
   type ActionExecutor,
   InMemoryEventSink,
+  type LlmProvider,
   type MockOverrides,
   MockLlmProvider,
   POLICY_ACTOR,
@@ -30,7 +31,7 @@ export class InMemoryExecutor implements ActionExecutor {
 
 export async function review(
   snapshot: unknown,
-  opts: { mode?: "HUMAN_APPROVAL_REQUIRED" | "HUMAN_REVIEW_ON_EXCEPTION"; overrides?: MockOverrides } = {},
+  opts: { mode?: "HUMAN_APPROVAL_REQUIRED" | "HUMAN_REVIEW_ON_EXCEPTION"; overrides?: MockOverrides; llm?: LlmProvider } = {},
 ) {
   const sink = new InMemoryEventSink();
   const executor = new InMemoryExecutor(sink);
@@ -39,7 +40,7 @@ export async function review(
     {
       sink,
       executor,
-      llm: new MockLlmProvider(opts.overrides),
+      llm: opts.llm ?? new MockLlmProvider(opts.overrides),
       now: () => FIXED_NOW,
       allowFaultInjection: true,
       autonomyEnabled: true,

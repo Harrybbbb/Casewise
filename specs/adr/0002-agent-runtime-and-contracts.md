@@ -11,7 +11,9 @@ unsafe outcome.
 - Agents are only called through `runAgent()`: parse input, per-attempt timeout via `AbortSignal`, bounded retries with
   jittered backoff, parse output, emit an event for every state change.
 - A fixed staged plan in the supervisor; hand-offs are validated with `RecommendationInput.parse()` and hashed.
-- IO goes through two interfaces: `EventSink` (the API implements it with Prisma) and `LlmProvider` (mock or OpenAI).
+- IO goes through two interfaces: `EventSink` (the API implements it with Prisma) and `LlmProvider`. The default
+  provider is LangChain (`ChatPromptTemplate` → any `BaseChatModel`), with a deterministic fake chat model so the chain
+  runs without keys; real models use native structured output. Model output is always re-validated by the agent.
 - The recommendation agent's verdict is the stricter of a deterministic rule floor and the model's verdict, and every
   cited finding id must exist.
 

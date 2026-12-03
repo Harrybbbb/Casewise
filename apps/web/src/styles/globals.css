@@ -152,7 +152,7 @@
   --radius-md: var(--radius);
   --radius-lg: calc(var(--radius) + 2px);
 
-  /* borders, not shadows: only overlays get elevation (§13.3) */
+  /* borders, not shadows: only overlays get elevation (ADR 0004) */
   --shadow-2xs: none;
   --shadow-xs: none;
   --shadow-sm: none;

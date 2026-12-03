@@ -14,7 +14,7 @@ export function AppSidebar() {
         <span aria-hidden className="grid size-5 place-items-center rounded-sm border border-foreground/70">
           <span className="size-2 rounded-[2px] bg-foreground/80" />
         </span>
-        <span className="text-sm font-semibold text-foreground">Case Reviewer</span>
+        <span className="text-sm font-semibold text-foreground">Casewise</span>
       </div>
       <nav aria-label="Main" className="flex flex-col gap-0.5 px-2 py-2">
         {NAV.map((item) => {

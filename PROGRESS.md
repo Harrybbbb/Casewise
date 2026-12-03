@@ -10,4 +10,7 @@
 
 Current state: all phases complete.
 
-Next steps (not started): dark-mode toggle, Anthropic provider, ESLint config, SSE instead of polling, worker process.
+- [x] Renamed to Casewise; spec file removed (design rules moved to ADR 0004)
+- [x] LangChain provider + deterministic fake chat model (default `LLM_PROVIDER=langchain-fake`)
+
+Next steps (not started): dark-mode toggle, ChatAnthropic in the provider factory, ESLint config, SSE instead of polling, worker process.

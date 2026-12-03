@@ -10,7 +10,12 @@
     "lint": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"
   },
-  "dependencies": { "@reviewer/contracts": "workspace:*", "zod": "^4.1.12" },
+  "dependencies": {
+    "@langchain/core": "^1.5.1",
+    "@langchain/openai": "^1.8.6",
+    "@reviewer/contracts": "workspace:*",
+    "zod": "^4.1.12"
+  },
   "devDependencies": {
     "@reviewer/config": "workspace:*",
     "@types/node": "^22.18.0",

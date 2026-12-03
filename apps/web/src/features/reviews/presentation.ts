@@ -20,7 +20,7 @@ import {
 import type { AgentId, ReviewStatus, Severity, StepStatus, Verdict } from "@reviewer/contracts";
 
 /**
- * The single place that maps domain values to label, icon and tone (§13.5).
+ * The single place that maps domain values to label, icon and tone.
  * Components never pick colours themselves.
  */
 export type Tone = "neutral" | "info" | "approve" | "refer" | "reject";

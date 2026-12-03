@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AutonomyMode } from "@reviewer/contracts";
+import { LLM_PROVIDERS } from "@reviewer/agents";
 
 const bool = z
   .string()
@@ -12,7 +13,7 @@ export const EnvSchema = z
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     API_PORT: z.coerce.number().int().default(4000),
     DATABASE_URL: z.string().min(1),
-    LLM_PROVIDER: z.enum(["mock", "openai"]).default("mock"),
+    LLM_PROVIDER: z.enum(LLM_PROVIDERS).default("langchain-fake"),
     OPENAI_API_KEY: z.string().optional(),
     OPENAI_MODEL: z.string().default("gpt-4.1-mini"),
     REVIEW_DEADLINE_MS: z.coerce.number().int().positive().default(30_000),
@@ -26,8 +27,8 @@ export const EnvSchema = z
     if (env.NODE_ENV === "production" && env.ALLOW_FAULT_INJECTION) {
       ctx.addIssue({ code: "custom", path: ["ALLOW_FAULT_INJECTION"], message: "must not be true in production" });
     }
-    if (env.LLM_PROVIDER === "openai" && !env.OPENAI_API_KEY) {
-      ctx.addIssue({ code: "custom", path: ["OPENAI_API_KEY"], message: "is required when LLM_PROVIDER=openai" });
+    if ((env.LLM_PROVIDER === "openai" || env.LLM_PROVIDER === "langchain-openai") && !env.OPENAI_API_KEY) {
+      ctx.addIssue({ code: "custom", path: ["OPENAI_API_KEY"], message: `is required when LLM_PROVIDER=${env.LLM_PROVIDER}` });
     }
   });
 export type Env = z.infer<typeof EnvSchema>;

@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
-import { type LlmProvider, MockLlmProvider, OpenAiLlmProvider, POLICY_VERSION, runReview, sha256 } from "@reviewer/agents";
+import { createLlmProvider, type LlmProvider, OFFLINE_PROVIDERS, POLICY_VERSION, runReview, sha256 } from "@reviewer/agents";
 import type { AutonomyMode } from "@reviewer/contracts";
 import type { Prisma } from "@reviewer/db";
 import { AppError, notFound } from "../../common/app-error";
@@ -24,8 +24,7 @@ export class ReviewRunnerService {
     @Inject(DecisionsService) private readonly decisions: DecisionsService,
     @Inject(APP_ENV) private readonly env: AppEnv,
   ) {
-    this.llm =
-      env.LLM_PROVIDER === "openai" ? new OpenAiLlmProvider(env.OPENAI_API_KEY ?? "", env.OPENAI_MODEL) : new MockLlmProvider();
+    this.llm = createLlmProvider({ provider: env.LLM_PROVIDER, openaiApiKey: env.OPENAI_API_KEY, openaiModel: env.OPENAI_MODEL });
   }
 
   /** Create a QUEUED review with a snapshot of the case and start it without awaiting. */
@@ -80,7 +79,7 @@ export class ReviewRunnerService {
           allowFaultInjection: this.env.ALLOW_FAULT_INJECTION,
           autonomyEnabled: this.env.AUTONOMY_ENABLED,
           minConfidence: this.env.AUTO_APPROVE_MIN_CONFIDENCE,
-          simulatedLatency: this.env.LLM_PROVIDER === "mock" && this.env.MOCK_LATENCY ? [300, 900] : undefined,
+          simulatedLatency: OFFLINE_PROVIDERS.includes(this.env.LLM_PROVIDER) && this.env.MOCK_LATENCY ? [300, 900] : undefined,
         },
       );
       this.logger.log(`review finished review=${reviewId} status=${outcome.status}`);

@@ -1,4 +1,4 @@
-# Onboarding Case Reviewer
+# Casewise
 
 A multi-agent review console for **synthetic** account-onboarding cases.
 
@@ -46,16 +46,17 @@ CASE-1005 (reject, a person confirms), CASE-1006 (an agent times out; review con
                                                      packages/agents  (pure TypeScript)
                                                      Supervisor ─▶ [Documents | Identity | Risk] ─▶ Recommendation
                                                                   └─▶ DecisionPolicy (rules, no model)
-                                                     LlmProvider: mock (default) | openai
+                                                     LlmProvider: LangChain (fake model by default, or ChatOpenAI)
+                                                                  | built-in mock | direct OpenAI
 ```
 
 | Package | Responsibility |
 | --- | --- |
 | `packages/contracts` | zod schemas for every cross-boundary type: case, findings, agent I/O, events, decisions, API errors |
-| `packages/agents` | Agent runtime: `runAgent` (timeout, retry, validation, fallback), supervisor, four agents, decision policy, state machine, LLM providers, fault injection. No Nest, Prisma or HTTP imports |
+| `packages/agents` | Agent runtime: `runAgent` (timeout, retry, validation, fallback), supervisor, four agents, decision policy, state machine, LLM providers (LangChain, mock, OpenAI), fault injection. No Nest or Prisma imports |
 | `packages/db` | Prisma 7 schema, migrations, seed, `appendReviewEvent()`, sample loader |
 | `apps/api` | NestJS 11. Event writer (append + projection under a row lock), runner, sweeper, decisions executor, read models |
-| `apps/web` | Next.js 16 App Router, Tailwind v4, shadcn/ui, design tokens from §13 of the spec |
+| `apps/web` | Next.js 16 App Router, Tailwind v4, shadcn/ui, design tokens and rules in `specs/adr/0004-design-system.md` |
 
 **Dependency rule:** `contracts` ← `agents` ← `api`; `web` imports only `contracts`; `agents` never imports `db` and
 writes through the `EventSink` interface.
@@ -68,6 +69,22 @@ writes through the `EventSink` interface.
 | Identity consistency | Specialist | Form identity matches the documents | form name / DOB / address, directors, document extracts | `IdentityConsistencyOutput` | Name comparison when normalised names differ (MATCH / VARIANT / MISMATCH) |
 | Risk indicators | Specialist | Financial-crime signals and a risk level | names, nationality, country, employment, risk indicators | `RiskIndicatorOutput` | Reads free text (adverse media note, source of funds) |
 | Recommendation | Synthesiser | One verdict with a grounded explanation | the three `AgentResult`s + synthetic findings (never the raw case) | `RecommendationOutput` | Writes summary and reasons; may escalate the verdict, never relax it |
+
+### Model providers (LangChain)
+
+Agents never talk to a model directly; they call the `LlmProvider` interface with a task name, instructions, the case
+data and a zod schema, and validate whatever comes back. Pick the implementation with `LLM_PROVIDER`:
+
+| `LLM_PROVIDER` | What runs | Key needed |
+| --- | --- | --- |
+| `langchain-fake` (default) | A LangChain chain (`ChatPromptTemplate` → chat model → output parser) with `CasewiseFakeChatModel`, a deterministic LangChain chat model that answers each task sensibly | No |
+| `langchain-openai` | The same chain with `ChatOpenAI` and native structured output (`withStructuredOutput(zodSchema)`) | `OPENAI_API_KEY` |
+| `mock` | The built-in deterministic model, without LangChain | No |
+| `openai` | A direct HTTP call to OpenAI with JSON-schema output | `OPENAI_API_KEY` |
+
+Any LangChain `BaseChatModel` works with `LangChainLlmProvider` (for example `ChatAnthropic`), so adding a vendor is a
+one-line change in `packages/agents/src/llm/factory.ts`. The fake model makes the whole LangChain path run in dev, CI and
+tests with no key and no network. Tests also use LangChain's own `FakeListChatModel` to script a misbehaving model.
 
 Every agent is a value with a goal, zod input/output schemas, a timeout and an attempt limit, and is only ever called
 through `runAgent()`.
@@ -156,9 +173,10 @@ is stored on every review and decision.
 - [x] Append-only event log per review (DB trigger blocks `UPDATE`); trace UI rendered only from events
 - [x] Global audit log with type/actor filters; review queue; policies page with the autonomy path
 - [x] One active review per case (partial unique index); crash sweeper
-- [x] Tests: 27 agent-runtime tests (supervisor + policy + state machine) and 3 API integration tests
+- [x] Tests: 37 agent-runtime tests (supervisor, LangChain provider, policy, state machine) and 3 API integration tests
 - [ ] Dark-mode toggle (tokens are in place, no switch)
-- [ ] Anthropic provider (interface supports it; only mock and OpenAI are implemented)
+- [x] LangChain integration: any chat model behind the same interface, plus a deterministic fake chat model (default)
+- [ ] Anthropic model (works through `LangChainLlmProvider` with `ChatAnthropic`; not wired into the factory yet)
 
 ## 10. Known limitations
 
@@ -223,13 +241,17 @@ pnpm --filter @reviewer/agents test         # runtime only, no database
 6. Ungrounded reasons are rejected (`INVALID_OUTPUT` twice → templated fallback, `degraded: true`).
 7. Events are contiguous from seq 1, every `step.started` has a terminal event, and the log replays through the state machine.
 
+`packages/agents/test/langchain.spec.ts` runs the samples end to end through a LangChain chain with the fake chat model,
+checks the rule-floor guardrail still holds behind LangChain, checks that a non-JSON reply from a scripted
+`FakeListChatModel` becomes `INVALID_OUTPUT` and falls back, and checks that case data stays inside the `<data>` block.
+
 Plus per-sample verdict checks, `decision-policy.spec.ts` (table-driven over the six checks) and state-machine tests.
 `apps/api/test/reviews.integration.spec.ts`: start → poll → decision → `409` on a second decision; `409` on a second
 active review; `422` validation issues mapped to paths.
 
 ## 15. AI tools used and personal decisions
 
-- **Tools:** Claude Code (Claude Opus) generated the implementation in this repository from `IMPLEMENTATION_SPEC.md`:
+- **Tools:** Claude Code (Claude Opus) generated the implementation in this repository from a written product and engineering specification:
   contracts, agents, API, web UI, seed data, tests and these docs. Each phase was compiled, tested and committed separately.
 - **Decisions taken in the specification (author's own):** the rule-floor guardrail (the model may escalate, never
   relax); separating the decision policy and executor from the agents; the event-sourced trace with write-ahead events;
